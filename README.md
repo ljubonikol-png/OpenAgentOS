@@ -1,27 +1,27 @@
 # OpenAgent OS
 
-Universal, model-agnostic computer-use agent for Windows, designed as an open-source product that users control.
+Universal, model-agnostic computer-use agent for Windows, designed as an independently developed open-source product that users control.
 
 ## Product contract
 
-OpenAgent OS is an execution platform, not an AI model and not an AI subscription. Users connect a compatible model/provider or a local model. The platform exposes a dynamically extensible set of computer capabilities, executes approved actions, returns observations to the model, and supports iterative task completion.
+Users connect a compatible model/provider or a local model. The platform exposes a dynamically extensible set of computer capabilities, executes approved actions, returns observations to the model, and supports iterative task completion.
 
 The application itself will not impose artificial command, session, or task-count quotas. Actual limits imposed by an external model provider, operating system, hardware, network, or user policy remain outside the application's control and must be reported transparently.
 
 ## Development status
 
-Early architecture and workspace bootstrap. Not yet a usable desktop product. See `docs/ROADMAP.md` and `docs/ARCHITECTURE.md`.
+Early implementation. The current Windows tool host includes PowerShell execution, UTF-8 file read/write, and directory listing. These are foundational components, not a complete desktop agent. See `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, and `docs/ORIGINALITY_AND_PROVENANCE.md`.
 
-## Planned components
+## Workspace
 
 - `agent-core`: shared types, task state, observations, execution outcomes.
-- `agent-runtime`: model/tool orchestration and durable task loop.
+- `agent-runtime`: model/tool orchestration and task loop.
 - `tool-api`: stable capability contract and tool metadata.
 - `tool-host`: Windows-native tool execution and extension hosting.
 - `model-providers`: provider adapters and local model connectors.
 - `policy-engine`: user-defined permissions, approvals, and audit decisions.
-- `apps/desktop`: desktop shell and user interface (Tauri planned).
-- `extensions`: independently installable capability packs.
+- `apps/desktop`: planned desktop shell.
+- `extensions`: planned independently installable capability packs.
 
 ## Non-goals
 
@@ -32,4 +32,4 @@ Early architecture and workspace bootstrap. Not yet a usable desktop product. Se
 
 ## License
 
-License selection is pending. The project will not be distributed until the license, dependency licenses, security model, and release process are reviewed.
+The initial workspace is marked MIT, but final project licensing is pending dependency, provenance, and legal review. No public distribution until the release gates are complete.

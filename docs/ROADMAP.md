@@ -3,24 +3,32 @@
 ## Phase 0 — Workspace and contracts
 - [x] Create isolated project under `D:\OpenAgentOS`.
 - [x] Define product requirements and architecture.
-- [ ] Establish Rust workspace and compile baseline.
-- [ ] Define provider-neutral tool and event contracts.
+- [x] Establish Rust workspace and compile baseline.
+- [x] Define provider-neutral tool and event contracts.
+- [x] Add originality and provenance policy.
 
 ## Phase 1 — Agent runtime
-- [ ] Tool registry and schema validation.
-- [ ] Model adapter trait and provider capability negotiation.
-- [ ] Tool-call execution loop.
-- [ ] Cancellation, timeout, checkpoint, resume, and audit trail.
-- [ ] Deterministic runtime tests with mock model and mock tools.
+- [x] Tool registry and descriptor discovery.
+- [x] Model adapter trait and capability negotiation contract.
+- [x] Initial tool-call execution loop with policy evaluation.
+- [x] Cancellation check between model turns and tool calls.
+- [ ] Durable task checkpoints, approval continuation, and resume.
+- [ ] Full JSON Schema validation for tool inputs.
+- [ ] Structured audit event persistence.
+- [x] Deterministic runtime test with mock model and mock tool.
 
 ## Phase 2 — Windows execution engine
-- [ ] PowerShell and process tools.
-- [ ] Filesystem tools with policy scopes.
+- [x] PowerShell command execution tool with timeout and captured output.
+- [x] UTF-8 file read tool.
+- [x] Directory listing tool.
+- [x] UTF-8 file write tool.
+- [ ] Process lifecycle tools (enumerate, start, inspect, terminate).
 - [ ] Window enumeration and focus.
 - [ ] Windows UI Automation and accessibility tree.
 - [ ] Screenshot, mouse, keyboard, clipboard.
-- [ ] Service, registry, task scheduler, and system configuration tools.
+- [ ] Service, registry, scheduled-task, and system configuration tools.
 - [ ] Browser automation adapter.
+- [ ] Fine-grained path, process, domain, and privilege policy scopes.
 
 ## Phase 3 — Model connectivity
 - [ ] OpenAI-compatible API adapter.
@@ -49,6 +57,7 @@
 - [ ] Full Windows 11 clean-install test matrix.
 - [ ] End-to-end acceptance suite.
 - [ ] Dependency/license inventory and SBOM.
+- [ ] Patent/FTO and trademark clearance appropriate to distribution jurisdictions.
 - [ ] Reproducible build and installer.
 - [ ] Public release only after owner approval.
 

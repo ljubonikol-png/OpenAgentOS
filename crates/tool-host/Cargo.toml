@@ -9,3 +9,5 @@ openagent-tool-api = { path = "../tool-api" }
 openagent-policy-engine = { path = "../policy-engine" }
 serde_json.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
+async-trait.workspace = true

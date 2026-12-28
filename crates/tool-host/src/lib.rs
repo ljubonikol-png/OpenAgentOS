@@ -1,5 +1,5 @@
-use openagent_tool_api::{ComputerTool, ToolDescriptor};
 use openagent_policy_engine::{Decision, UserPolicy};
+use openagent_tool_api::{ComputerTool, ToolDescriptor};
 use std::{collections::BTreeMap, sync::Arc};
 use thiserror::Error;
 
@@ -10,19 +10,31 @@ pub enum RegistryError {
 }
 
 #[derive(Default, Clone)]
-pub struct ToolRegistry { tools: BTreeMap<String, Arc<dyn ComputerTool>> }
+pub struct ToolRegistry {
+    tools: BTreeMap<String, Arc<dyn ComputerTool>>,
+}
 
 impl ToolRegistry {
     pub fn register(&mut self, tool: Arc<dyn ComputerTool>) -> Result<(), RegistryError> {
         let name = tool.descriptor().name;
-        if self.tools.contains_key(&name) { return Err(RegistryError::Duplicate(name)); }
+        if self.tools.contains_key(&name) {
+            return Err(RegistryError::Duplicate(name));
+        }
         self.tools.insert(name, tool);
         Ok(())
     }
-    pub fn descriptors(&self) -> Vec<ToolDescriptor> { self.tools.values().map(|tool| tool.descriptor()).collect() }
-    pub fn get(&self, name: &str) -> Option<Arc<dyn ComputerTool>> { self.tools.get(name).cloned() }
-    pub fn len(&self) -> usize { self.tools.len() }
-    pub fn is_empty(&self) -> bool { self.tools.is_empty() }
+    pub fn descriptors(&self) -> Vec<ToolDescriptor> {
+        self.tools.values().map(|tool| tool.descriptor()).collect()
+    }
+    pub fn get(&self, name: &str) -> Option<Arc<dyn ComputerTool>> {
+        self.tools.get(name).cloned()
+    }
+    pub fn len(&self) -> usize {
+        self.tools.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.tools.is_empty()
+    }
 }
 
 pub fn authorize(policy: &UserPolicy, descriptor: &ToolDescriptor) -> Result<(), String> {
@@ -38,5 +50,10 @@ pub fn authorize(policy: &UserPolicy, descriptor: &ToolDescriptor) -> Result<(),
 mod tests {
     use super::*;
     #[test]
-    fn empty_registry_is_valid() { assert!(ToolRegistry::default().is_empty()); }
+    fn empty_registry_is_valid() {
+        assert!(ToolRegistry::default().is_empty());
+    }
 }
+
+#[cfg(windows)]
+pub mod windows_tools;

@@ -5,7 +5,14 @@ use std::time::Duration;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum RiskClass { ReadOnly, ReversibleWrite, Destructive, Network, Credential, Privileged }
+pub enum RiskClass {
+    ReadOnly,
+    ReversibleWrite,
+    Destructive,
+    Network,
+    Credential,
+    Privileged,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolDescriptor {
@@ -19,7 +26,16 @@ pub struct ToolDescriptor {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum ToolOutcomeKind { Succeeded, Failed, Partial, Denied, TimedOut, Cancelled, Unavailable, InvalidInput }
+pub enum ToolOutcomeKind {
+    Succeeded,
+    Failed,
+    Partial,
+    Denied,
+    TimedOut,
+    Cancelled,
+    Unavailable,
+    InvalidInput,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolOutcome {
@@ -32,7 +48,13 @@ pub struct ToolOutcome {
 
 impl ToolOutcome {
     pub fn success(output: Value, started_unix_ms: u128, finished_unix_ms: u128) -> Self {
-        Self { kind: ToolOutcomeKind::Succeeded, output, error: None, started_unix_ms, finished_unix_ms }
+        Self {
+            kind: ToolOutcomeKind::Succeeded,
+            output,
+            error: None,
+            started_unix_ms,
+            finished_unix_ms,
+        }
     }
 }
 
@@ -54,6 +76,9 @@ mod tests {
     use super::*;
     #[test]
     fn risk_classes_serialize_stably() {
-        assert_eq!(serde_json::to_string(&RiskClass::ReadOnly).unwrap(), "\"read_only\"");
+        assert_eq!(
+            serde_json::to_string(&RiskClass::ReadOnly).unwrap(),
+            "\"read_only\""
+        );
     }
 }

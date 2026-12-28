@@ -13,16 +13,31 @@ pub struct ModelCapabilities {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ModelToolCall { pub id: String, pub name: String, pub arguments: Value }
+pub struct ModelToolCall {
+    pub id: String,
+    pub name: String,
+    pub arguments: Value,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ModelTurn { pub text: Option<String>, pub tool_calls: Vec<ModelToolCall>, pub finished: bool }
+pub struct ModelTurn {
+    pub text: Option<String>,
+    pub tool_calls: Vec<ModelToolCall>,
+    pub finished: bool,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ModelMessage { pub role: String, pub content: String }
+pub struct ModelMessage {
+    pub role: String,
+    pub content: String,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ModelRequest { pub messages: Vec<ModelMessage>, pub tools: Vec<Value>, pub model: Option<String> }
+pub struct ModelRequest {
+    pub messages: Vec<ModelMessage>,
+    pub tools: Vec<Value>,
+    pub model: Option<String>,
+}
 
 #[derive(Debug, Error)]
 pub enum ProviderError {

@@ -7,14 +7,30 @@ use uuid::Uuid;
 pub struct TaskId(pub Uuid);
 
 impl TaskId {
-    pub fn new() -> Self { Self(Uuid::new_v4()) }
+    pub fn new() -> Self {
+        Self(Uuid::new_v4())
+    }
 }
 
-impl Default for TaskId { fn default() -> Self { Self::new() } }
+impl Default for TaskId {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum TaskStatus { Queued, Planning, Running, WaitingForApproval, Paused, Completed, Failed, Cancelled, Blocked }
+pub enum TaskStatus {
+    Queued,
+    Planning,
+    Running,
+    WaitingForApproval,
+    Paused,
+    Completed,
+    Failed,
+    Cancelled,
+    Blocked,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TaskRecord {
@@ -29,26 +45,65 @@ pub struct TaskRecord {
 impl TaskRecord {
     pub fn new(user_request: impl Into<String>) -> Self {
         let now = unix_ms();
-        Self { id: TaskId::new(), user_request: user_request.into(), status: TaskStatus::Queued, created_unix_ms: now, updated_unix_ms: now, iteration: 0 }
+        Self {
+            id: TaskId::new(),
+            user_request: user_request.into(),
+            status: TaskStatus::Queued,
+            created_unix_ms: now,
+            updated_unix_ms: now,
+            iteration: 0,
+        }
     }
-    pub fn touch(&mut self) { self.updated_unix_ms = unix_ms(); }
+    pub fn touch(&mut self) {
+        self.updated_unix_ms = unix_ms();
+    }
 }
 
 pub fn unix_ms() -> u128 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AgentEvent {
-    TaskCreated { task_id: TaskId },
-    ModelRequestStarted { task_id: TaskId, iteration: u64 },
-    ToolProposed { task_id: TaskId, tool_name: String, call_id: String },
-    ToolAuthorized { task_id: TaskId, tool_name: String, call_id: String },
-    ToolDenied { task_id: TaskId, tool_name: String, reason: String },
-    ToolCompleted { task_id: TaskId, tool_name: String, call_id: String, success: bool },
-    ObservationReturned { task_id: TaskId },
-    TaskStatusChanged { task_id: TaskId, status: TaskStatus },
+    TaskCreated {
+        task_id: TaskId,
+    },
+    ModelRequestStarted {
+        task_id: TaskId,
+        iteration: u64,
+    },
+    ToolProposed {
+        task_id: TaskId,
+        tool_name: String,
+        call_id: String,
+    },
+    ToolAuthorized {
+        task_id: TaskId,
+        tool_name: String,
+        call_id: String,
+    },
+    ToolDenied {
+        task_id: TaskId,
+        tool_name: String,
+        reason: String,
+    },
+    ToolCompleted {
+        task_id: TaskId,
+        tool_name: String,
+        call_id: String,
+        success: bool,
+    },
+    ObservationReturned {
+        task_id: TaskId,
+    },
+    TaskStatusChanged {
+        task_id: TaskId,
+        status: TaskStatus,
+    },
 }
 
 #[cfg(test)]
