@@ -1,0 +1,18 @@
+[package]
+name = "openagent-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+axum = "0.8"
+rmcp = { version = "3", features = ["server", "macros", "transport-io", "client", "transport-child-process", "transport-streamable-http-client-reqwest", "transport-streamable-http-server"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-std", "net"] }
+openagent-core = { path = "../agent-core" }
+
+
+[dev-dependencies]
+axum = "0.8"
+rmcp = { version = "3", features = ["transport-streamable-http-server"] }

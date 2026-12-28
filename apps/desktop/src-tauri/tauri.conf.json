@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OpenAgent OS",
+  "version": "0.1.0",
+  "identifier": "org.openagentos.desktop",
+  "build": {
+    "frontendDist": "../frontend",
+    "beforeBuildCommand": "node ../../scripts/prepare-mcp.cjs",
+    "beforeDevCommand": "node ../../scripts/prepare-mcp.cjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "OpenAgent OS",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 860,
+        "minHeight": 620
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/openagent-mcp"
+    ]
+  }
+}

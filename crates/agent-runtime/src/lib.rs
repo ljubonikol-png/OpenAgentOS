@@ -1,3 +1,6 @@
+mod checkpoint;
+mod team;
+pub use checkpoint::{Checkpoint, CheckpointInfo, CheckpointPhase};
 use openagent_core::{TaskRecord, TaskStatus, unix_ms};
 use openagent_model_providers::{ModelMessage, ModelProvider, ModelRequest, ModelToolCall};
 use openagent_policy_engine::{Decision, UserPolicy};
@@ -8,6 +11,10 @@ use std::{
     collections::{HashMap, VecDeque},
     sync::Arc,
 };
+pub use team::{
+    TeamAssignment, TeamOutcome, WorkflowAssignment, WorkflowOutcome, WorkflowReport, run_team,
+    run_workflow, workflow_layers,
+};
 use thiserror::Error;
 use tokio::sync::Mutex;
 
@@ -15,6 +22,8 @@ use tokio::sync::Mutex;
 pub enum RuntimeError {
     #[error("model provider error: {0}")]
     Provider(#[from] openagent_model_providers::ProviderError),
+    #[error("checkpoint error: {0}")]
+    Checkpoint(String),
     #[error("task was cancelled")]
     Cancelled,
     #[error("no pending approval exists for task {0}")]
@@ -32,6 +41,7 @@ pub struct AgentRuntime {
     pub tools: ToolRegistry,
     pub policy: UserPolicy,
     pending: Mutex<HashMap<String, PendingExecution>>,
+    checkpoint_dir: Option<std::path::PathBuf>,
 }
 
 impl AgentRuntime {
@@ -41,6 +51,124 @@ impl AgentRuntime {
             tools,
             policy,
             pending: Mutex::new(HashMap::new()),
+            checkpoint_dir: None,
+        }
+    }
+
+    pub async fn analyze_image(
+        &self,
+        prompt: String,
+        image_data_url: String,
+    ) -> Result<String, String> {
+        if !self.provider.capabilities().vision {
+            return Err("The selected provider does not advertise image transport".into());
+        }
+        let mut message = ModelMessage::text("user", prompt);
+        message.image_data_url = Some(image_data_url);
+        let turn = self
+            .provider
+            .complete(ModelRequest {
+                messages: vec![message],
+                tools: vec![],
+                model: None,
+            })
+            .await
+            .map_err(|e| e.to_string())?;
+        turn.text
+            .ok_or_else(|| "The provider returned no image analysis".into())
+    }
+
+    pub fn with_checkpoints(mut self, directory: std::path::PathBuf) -> Self {
+        self.checkpoint_dir = Some(directory);
+        self
+    }
+
+    fn save_checkpoint(
+        &self,
+        task: &TaskRecord,
+        messages: &[ModelMessage],
+        calls: &VecDeque<ModelToolCall>,
+        phase: CheckpointPhase,
+    ) -> Result<(), RuntimeError> {
+        if let Some(dir) = &self.checkpoint_dir {
+            checkpoint::save(
+                dir,
+                &Checkpoint {
+                    version: 1,
+                    task: task.clone(),
+                    messages: messages.to_vec(),
+                    calls: calls.clone(),
+                    phase,
+                },
+            )
+            .map_err(RuntimeError::Checkpoint)?;
+        }
+        Ok(())
+    }
+
+    pub fn checkpoint_info(&self, id: &str) -> Result<CheckpointInfo, RuntimeError> {
+        let dir = self.checkpoint_dir.as_ref().ok_or_else(|| {
+            RuntimeError::Checkpoint("Checkpoint storage is not configured".into())
+        })?;
+        checkpoint::inspect(dir, id).map_err(RuntimeError::Checkpoint)
+    }
+
+    pub fn reconcile_checkpoint(
+        &self,
+        id: &str,
+        resolution: &str,
+        observation: Option<String>,
+    ) -> Result<TaskRecord, RuntimeError> {
+        let dir = self.checkpoint_dir.as_ref().ok_or_else(|| {
+            RuntimeError::Checkpoint("Checkpoint storage is not configured".into())
+        })?;
+        checkpoint::reconcile(dir, id, resolution, observation).map_err(RuntimeError::Checkpoint)
+    }
+
+    pub async fn resume_checkpoint(
+        &self,
+        task_id: &str,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<TaskRecord, RuntimeError> {
+        let dir = self.checkpoint_dir.as_ref().ok_or_else(|| {
+            RuntimeError::Checkpoint("Checkpoint storage is not configured".into())
+        })?;
+        let checkpoint = checkpoint::load(dir, task_id).map_err(RuntimeError::Checkpoint)?;
+        match checkpoint.phase {
+            CheckpointPhase::Ready => {
+                self.drive(
+                    checkpoint.task,
+                    checkpoint.messages,
+                    checkpoint.calls,
+                    None,
+                    cancelled,
+                )
+                .await
+            }
+            CheckpointPhase::WaitingForApproval => {
+                let task = checkpoint.task;
+                let mut pending = self.pending.lock().await;
+                if pending.contains_key(task_id) {
+                    return Err(RuntimeError::Checkpoint(
+                        "Task is already waiting for approval".into(),
+                    ));
+                }
+                pending.insert(
+                    task_id.into(),
+                    PendingExecution {
+                        task: task.clone(),
+                        messages: checkpoint.messages,
+                        calls: checkpoint.calls,
+                    },
+                );
+                Ok(task)
+            }
+            CheckpointPhase::InFlight => Err(RuntimeError::Checkpoint(
+                "A tool was in flight; its outcome must be reconciled before retrying".into(),
+            )),
+            CheckpointPhase::Completed | CheckpointPhase::Cancelled => {
+                Err(RuntimeError::Checkpoint("Task is already terminal".into()))
+            }
         }
     }
 
@@ -53,7 +181,23 @@ impl AgentRuntime {
         task: TaskRecord,
         cancelled: impl Fn() -> bool,
     ) -> Result<TaskRecord, RuntimeError> {
-        let messages = vec![ModelMessage::text("user", task.user_request.clone())];
+        self.run_task_with_context(task, None, cancelled).await
+    }
+
+    pub async fn run_task_with_context(
+        &self,
+        task: TaskRecord,
+        context: Option<String>,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<TaskRecord, RuntimeError> {
+        let mut messages = Vec::new();
+        if let Some(context) = context {
+            messages.push(ModelMessage::text(
+                "system",
+                format!("User-selected reference notes:\n{context}"),
+            ));
+        }
+        messages.push(ModelMessage::text("user", task.user_request.clone()));
         self.drive(task, messages, VecDeque::new(), None, cancelled)
             .await
     }
@@ -78,7 +222,9 @@ impl AgentRuntime {
             .pop_front()
             .ok_or_else(|| RuntimeError::NoPendingApproval(key.clone()))?;
         let approved_id = if approve {
-            Some(call.id)
+            let id = call.id.clone();
+            pending.calls.push_front(call);
+            Some(id)
         } else {
             pending.messages.push(ModelMessage::tool_result(
                 call.id,
@@ -109,10 +255,12 @@ impl AgentRuntime {
             if cancelled() {
                 task.status = TaskStatus::Cancelled;
                 task.touch();
+                self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Cancelled)?;
                 return Err(RuntimeError::Cancelled);
             }
 
             if calls.is_empty() {
+                self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Ready)?;
                 task.iteration = task.iteration.saturating_add(1);
                 let schemas:Vec<Value>=self.tools.descriptors().into_iter().map(|tool|json!({
                     "name":tool.name,"description":tool.description,"input_schema":tool.input_schema,
@@ -126,12 +274,17 @@ impl AgentRuntime {
                         model: None,
                     })
                     .await?;
+                if cancelled() {
+                    task.status = TaskStatus::Cancelled;
+                    task.touch();
+                    self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Cancelled)?;
+                    return Err(RuntimeError::Cancelled);
+                }
                 if turn.tool_calls.is_empty() && turn.finished {
-                    if let Some(text) = turn.text {
-                        messages.push(ModelMessage::text("assistant", text));
-                    }
+                    task.result = turn.text;
                     task.status = TaskStatus::Completed;
                     task.touch();
+                    self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Completed)?;
                     return Ok(task);
                 }
                 if turn.tool_calls.is_empty() {
@@ -147,6 +300,7 @@ impl AgentRuntime {
                 messages.push(ModelMessage {
                     role: "assistant".into(),
                     content: turn.text.unwrap_or_default(),
+                    image_data_url: None,
                     tool_calls: Some(turn.tool_calls.clone()),
                     tool_call_id: None,
                 });
@@ -157,6 +311,7 @@ impl AgentRuntime {
                 if cancelled() {
                     task.status = TaskStatus::Cancelled;
                     task.touch();
+                    self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Cancelled)?;
                     return Err(RuntimeError::Cancelled);
                 }
                 let Some(tool) = self.tools.get(&call.name) else {
@@ -182,6 +337,12 @@ impl AgentRuntime {
                             calls.push_front(call);
                             task.status = TaskStatus::WaitingForApproval;
                             task.touch();
+                            self.save_checkpoint(
+                                &task,
+                                &messages,
+                                &calls,
+                                CheckpointPhase::WaitingForApproval,
+                            )?;
                             let key = task.id.0.to_string();
                             self.pending.lock().await.insert(
                                 key,
@@ -199,6 +360,9 @@ impl AgentRuntime {
                     approved_call_id = None;
                 }
 
+                let mut in_flight = calls.clone();
+                in_flight.push_front(call.clone());
+                self.save_checkpoint(&task, &messages, &in_flight, CheckpointPhase::InFlight)?;
                 let started = unix_ms();
                 let context = ToolContext {
                     task_id: task.id.0.to_string(),
@@ -216,8 +380,10 @@ impl AgentRuntime {
                 if !success && matches!(outcome.kind, ToolOutcomeKind::Cancelled) {
                     task.status = TaskStatus::Cancelled;
                     task.touch();
+                    self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Cancelled)?;
                     return Err(RuntimeError::Cancelled);
                 }
+                self.save_checkpoint(&task, &messages, &calls, CheckpointPhase::Ready)?;
             }
         }
     }
@@ -324,8 +490,132 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(task.status, TaskStatus::Completed);
+        assert_eq!(task.result.as_deref(), Some("done"));
         assert_eq!(task.iteration, 2);
         assert_eq!(provider.calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn cancelled_task_does_not_start_a_model_request() {
+        let provider = Arc::new(MockProvider {
+            calls: AtomicUsize::new(0),
+        });
+        let runtime = AgentRuntime::new(
+            provider.clone(),
+            ToolRegistry::default(),
+            UserPolicy::default(),
+        );
+        let result = runtime
+            .run_task(TaskRecord::new("cancelled"), || true)
+            .await;
+        assert!(matches!(result, Err(RuntimeError::Cancelled)));
+        assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn resumes_ready_checkpoint_and_rejects_in_flight() {
+        let task = TaskRecord::new("resume test");
+        let dir = std::env::temp_dir().join(format!("openagent-checkpoint-{}", task.id.0));
+        let checkpoint = Checkpoint {
+            version: 1,
+            task: task.clone(),
+            messages: vec![ModelMessage::text("user", "resume test")],
+            calls: VecDeque::new(),
+            phase: CheckpointPhase::Ready,
+        };
+        checkpoint::save(&dir, &checkpoint).unwrap();
+        let provider = Arc::new(ApprovalProvider {
+            calls: AtomicUsize::new(1),
+        });
+        let runtime = AgentRuntime::new(provider, ToolRegistry::default(), UserPolicy::default())
+            .with_checkpoints(dir.clone());
+        let resumed = runtime
+            .resume_checkpoint(&task.id.0.to_string(), || false)
+            .await
+            .unwrap();
+        assert_eq!(resumed.status, TaskStatus::Completed);
+        assert_eq!(
+            checkpoint::load(&dir, &task.id.0.to_string())
+                .unwrap()
+                .phase,
+            CheckpointPhase::Completed
+        );
+        let mut uncertain = checkpoint;
+        uncertain.phase = CheckpointPhase::InFlight;
+        checkpoint::save(&dir, &uncertain).unwrap();
+        assert!(matches!(
+            runtime
+                .resume_checkpoint(&task.id.0.to_string(), || false)
+                .await,
+            Err(RuntimeError::Checkpoint(_))
+        ));
+        std::fs::remove_file(dir.join(format!("{}.json", task.id.0))).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn restores_waiting_approval_after_restart() {
+        let task = TaskRecord::new("approval checkpoint");
+        let dir = std::env::temp_dir().join(format!("openagent-approval-checkpoint-{}", task.id.0));
+        let provider = Arc::new(ApprovalProvider {
+            calls: AtomicUsize::new(0),
+        });
+        let mut first_tools = ToolRegistry::default();
+        first_tools.register(Arc::new(ProtectedTool)).unwrap();
+        let first = AgentRuntime::new(provider.clone(), first_tools, UserPolicy::default())
+            .with_checkpoints(dir.clone());
+        let waiting = first.run_task(task.clone(), || false).await.unwrap();
+        assert_eq!(waiting.status, TaskStatus::WaitingForApproval);
+        drop(first);
+        let mut restored_tools = ToolRegistry::default();
+        restored_tools.register(Arc::new(ProtectedTool)).unwrap();
+        let restored = AgentRuntime::new(provider, restored_tools, UserPolicy::default())
+            .with_checkpoints(dir.clone());
+        let restored_task = restored
+            .resume_checkpoint(&task.id.0.to_string(), || false)
+            .await
+            .unwrap();
+        assert_eq!(restored_task.status, TaskStatus::WaitingForApproval);
+        let completed = restored
+            .resume_pending(&task.id.0.to_string(), true, || false)
+            .await
+            .unwrap();
+        assert_eq!(completed.status, TaskStatus::Completed);
+        std::fs::remove_file(dir.join(format!("{}.json", task.id.0))).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn team_runs_independent_assignments() {
+        let provider = Arc::new(ApprovalProvider {
+            calls: AtomicUsize::new(1),
+        });
+        let runtime = Arc::new(AgentRuntime::new(
+            provider.clone(),
+            ToolRegistry::default(),
+            UserPolicy::default(),
+        ));
+        let assignments = ["Research", "Review"]
+            .into_iter()
+            .map(|role| TeamAssignment {
+                role: role.into(),
+                task: TaskRecord::new(role),
+                context: None,
+            })
+            .collect();
+        let outcomes = run_team(
+            runtime,
+            assignments,
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        )
+        .await;
+        assert_eq!(outcomes.len(), 2);
+        assert!(
+            outcomes
+                .iter()
+                .all(|outcome| outcome.task.status == TaskStatus::Completed)
+        );
+        assert_eq!(provider.calls.load(Ordering::SeqCst), 3);
     }
 
     struct ApprovalProvider {
@@ -407,5 +697,147 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(finished.status, TaskStatus::Completed);
+    }
+}
+
+#[cfg(test)]
+mod workflow_integration_tests {
+    use super::*;
+    use async_trait::async_trait;
+    use openagent_model_providers::{ModelCapabilities, ModelTurn, ProviderError};
+    use std::sync::Mutex as StdMutex;
+    use std::sync::atomic::AtomicBool;
+
+    #[derive(Default)]
+    struct RecordingProvider(StdMutex<Vec<ModelRequest>>);
+
+    #[async_trait]
+    impl ModelProvider for RecordingProvider {
+        fn id(&self) -> &'static str {
+            "recording"
+        }
+        fn capabilities(&self) -> ModelCapabilities {
+            ModelCapabilities {
+                streaming: false,
+                tool_calling: true,
+                vision: true,
+                json_mode: false,
+                context_window: None,
+            }
+        }
+        async fn complete(&self, request: ModelRequest) -> Result<ModelTurn, ProviderError> {
+            let fail = request
+                .messages
+                .iter()
+                .any(|m| m.role == "user" && m.content == "fail");
+            self.0.lock().unwrap().push(request);
+            if fail {
+                return Err(ProviderError::Request("simulated failure".into()));
+            }
+            Ok(ModelTurn {
+                text: Some("recorded result".into()),
+                tool_calls: vec![],
+                finished: true,
+            })
+        }
+    }
+
+    fn assignment(id: &str, request: &str, dependencies: &[&str]) -> WorkflowAssignment {
+        WorkflowAssignment {
+            id: id.into(),
+            role: "test".into(),
+            task: TaskRecord::new(request),
+            depends_on: dependencies.iter().map(|d| (*d).into()).collect(),
+            context: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn workflow_shares_results_and_synthesizes() {
+        let provider = Arc::new(RecordingProvider::default());
+        let runtime = Arc::new(AgentRuntime::new(
+            provider.clone(),
+            ToolRegistry::default(),
+            UserPolicy::default(),
+        ));
+        let report = run_workflow(
+            runtime,
+            vec![
+                assignment("a", "first", &[]),
+                assignment("b", "second", &["a"]),
+            ],
+            Some(TaskRecord::new("synthesis")),
+            Arc::new(AtomicBool::new(false)),
+        )
+        .await
+        .unwrap();
+        assert!(
+            report
+                .outcomes
+                .iter()
+                .all(|o| o.task.status == TaskStatus::Completed)
+        );
+        assert_eq!(report.synthesis.unwrap().status, TaskStatus::Completed);
+        let requests = provider.0.lock().unwrap();
+        assert_eq!(requests.len(), 3);
+        assert!(
+            requests[1].messages.iter().any(
+                |m| m.content.contains("Result of a:") && m.content.contains("recorded result")
+            )
+        );
+        assert!(
+            requests[2]
+                .messages
+                .iter()
+                .any(|m| m.content.contains("Result of b:"))
+        );
+    }
+
+    #[tokio::test]
+    async fn failed_dependency_blocks_downstream_and_synthesis() {
+        let provider = Arc::new(RecordingProvider::default());
+        let runtime = Arc::new(AgentRuntime::new(
+            provider.clone(),
+            ToolRegistry::default(),
+            UserPolicy::default(),
+        ));
+        let report = run_workflow(
+            runtime,
+            vec![
+                assignment("a", "fail", &[]),
+                assignment("b", "second", &["a"]),
+            ],
+            Some(TaskRecord::new("synthesis")),
+            Arc::new(AtomicBool::new(false)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(report.outcomes[0].task.status, TaskStatus::Failed);
+        assert_eq!(report.outcomes[1].task.status, TaskStatus::Blocked);
+        assert_eq!(report.synthesis.unwrap().status, TaskStatus::Blocked);
+        assert_eq!(provider.0.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn image_analysis_sends_image_without_tools() {
+        let provider = Arc::new(RecordingProvider::default());
+        let runtime = AgentRuntime::new(
+            provider.clone(),
+            ToolRegistry::default(),
+            UserPolicy::default(),
+        );
+        assert_eq!(
+            runtime
+                .analyze_image("describe".into(), "data:image/png;base64,AAAA".into())
+                .await
+                .unwrap(),
+            "recorded result"
+        );
+        let requests = provider.0.lock().unwrap();
+        assert!(requests[0].tools.is_empty());
+        assert_eq!(
+            requests[0].messages[0].image_data_url.as_deref(),
+            Some("data:image/png;base64,AAAA")
+        );
     }
 }

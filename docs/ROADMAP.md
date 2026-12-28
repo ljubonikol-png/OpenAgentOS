@@ -43,9 +43,9 @@
 - [ ] Anthropic native adapter.
 - [ ] Gemini native adapter.
 - [ ] Ollama model discovery and compatibility tests.
-- [ ] Generic custom endpoint configuration UI.
+- [x] Generic custom endpoint configuration UI (single OpenAI-compatible endpoint; multi-profile management remains pending).
 - [ ] Streaming and provider-specific tool-call compatibility tests.
-- [ ] Secure credential storage using OS credential vault.
+- [ ] Secure credential storage using OS credential vault (credentials are session-memory only in this build).
 
 ## Phase 4 — Desktop application
 - [ ] Tauri desktop shell.

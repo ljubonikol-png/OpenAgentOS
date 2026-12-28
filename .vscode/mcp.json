@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "openagent": {
+      "type": "stdio",
+      "command": "${workspaceFolder}\\apps\\desktop\\src-tauri\\target\\release\\openagent-mcp.exe",
+      "args": []
+    }
+  }
+}

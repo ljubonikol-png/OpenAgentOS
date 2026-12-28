@@ -5,3 +5,9 @@
 *.log
 .DS_Store
 Thumbs.db
+
+**/target/
+**/node_modules/
+apps/desktop/src-tauri/binaries/*.exe
+apps/desktop/src-tauri/gen/schemas/
+/work/

@@ -36,3 +36,19 @@ This is still an engineering build, not a complete end-user desktop application.
 ## License and provenance
 
 The workspace is currently marked MIT, subject to final dependency and provenance review before release. Third-party dependencies retain their own licenses and notices. See `docs/ORIGINALITY_AND_PROVENANCE.md`. No public distribution until release gates are complete.
+
+
+## Provider connection verification
+
+The desktop shell now distinguishes a configured provider from a verified provider.
+When the user selects **Test & configure**, the OpenAI-compatible adapter requests
+`GET /models` using the configured endpoint and optional bearer token. A successful
+HTTP response marks the endpoint as verified; it does not prove that the selected
+model supports tool calling or that a subsequent generation request will succeed.
+Some compatible gateways do not expose `/models`; these may remain configured but
+unverified. The task runtime remains available after configuration, and provider
+errors are surfaced when a task is run.
+
+Provider API keys are currently held in process memory only. Windows Credential
+Manager storage and multi-provider profile management are not yet implemented.
+Do not place API keys in endpoint URLs, project files, logs, or source control.

@@ -40,6 +40,8 @@ pub struct TaskRecord {
     pub created_unix_ms: u128,
     pub updated_unix_ms: u128,
     pub iteration: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<String>,
 }
 
 impl TaskRecord {
@@ -52,6 +54,7 @@ impl TaskRecord {
             created_unix_ms: now,
             updated_unix_ms: now,
             iteration: 0,
+            result: None,
         }
     }
     pub fn touch(&mut self) {

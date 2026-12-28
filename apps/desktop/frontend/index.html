@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenAgent OS · MCP</title>
+<style>
+:root{color-scheme:dark;font:15px Segoe UI,Arial;background:#101720;color:#e2ebf4}*{box-sizing:border-box}body{max-width:1000px;margin:auto;padding:28px}section{background:#19232e;border:1px solid #30404f;border-radius:12px;padding:18px;margin:16px 0}label{display:block;margin:12px 0 5px}input,select,textarea{width:100%;padding:10px;background:#101720;color:inherit;border:1px solid #405267;border-radius:6px;font:inherit}input[type=checkbox]{width:auto}button{padding:10px 16px;border:0;border-radius:6px;background:#cde1f6;color:#152332;font-weight:600;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto}.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}h2{font-size:18px;margin:0 0 8px}.muted{color:#aab8c8}
+</style></head><body>
+<h1>OpenAgent OS · MCP</h1><p class="muted">MCP console · stdio / Streamable HTTP</p>
+<section><h2>Connection</h2>
+<label>Saved profile<select id="profiles"><option value="">Select profile</option></select></label>
+<label>Transport<select id="kind"><option value="http">Streamable HTTP</option><option value="stdio">stdio</option></select></label>
+<div id="http"><label>Endpoint<input id="endpoint" placeholder="http://127.0.0.1:3000/mcp"></label></div>
+<div id="stdio" hidden><label>Executable path<input id="executable"></label><label>Arguments (JSON array)<textarea id="args">[]</textarea></label></div>
+<label>Profile name<input id="profileName"></label>
+<div class="row"><button id="save">Save profile</button><button id="bundled">Use bundled server</button><button id="discover">Discover tools</button></div>
+<p id="status" class="muted" aria-live="polite">Idle</p></section>
+<section><h2>Tool call</h2><label>Tool<select id="tools"><option value="">Discover first</option></select></label><pre id="schema"></pre>
+<label>Arguments (JSON object)<textarea id="arguments" rows="5">{}</textarea></label>
+<label><input type="checkbox" id="saveResult"> Save result locally</label>
+<div class="row"><button id="call" disabled>Call tool</button></div><pre id="result" aria-live="polite"></pre></section>
+<section><h2>Prompts and resources</h2>
+<div class="row"><button id="extras" disabled>List prompts and resources</button></div>
+<label>Item<select id="extraItem"><option value="">List first</option></select></label>
+<label>Prompt arguments (JSON object)<textarea id="extraArgs" rows="2">{}</textarea></label>
+<div class="row"><button id="readExtra" disabled>Read selected item</button></div><pre id="extraResult"></pre></section>
+<section><h2>Results</h2><button id="refresh">Refresh saved results</button><pre id="history"></pre></section>
+<script>
+const $=id=>document.getElementById(id),invoke=window.__TAURI__.core.invoke;
+let target=null,schemas=[],profiles=[],session=[],extras=[];
+function current(){if($("kind").value==="http")return {kind:"http",endpoint:$("endpoint").value.trim()};const args=JSON.parse($("args").value);if(!Array.isArray(args)||args.some(x=>typeof x!=="string"))throw Error("Arguments must be an array of strings");return {kind:"stdio",executable:$("executable").value.trim(),args};}
+function reset(){target=null;extras=[];$("extras").disabled=true;$("readExtra").disabled=true;$("extraItem").replaceChildren(new Option("List first",""));$("extraResult").textContent="";schemas=[];$("tools").replaceChildren(new Option("Discover first",""));$("call").disabled=true;$("schema").textContent="";}
+function kind(){const h=$("kind").value==="http";$("http").hidden=!h;$("stdio").hidden=h;reset();}
+function apply(t){$("kind").value=t.kind;kind();if(t.kind==="http")$("endpoint").value=t.endpoint;else{$("executable").value=t.executable;$("args").value=JSON.stringify(t.args||[]);}}
+async function load(){profiles=await invoke("profiles");$("profiles").replaceChildren(new Option("Select profile",""));for(const p of profiles)$("profiles").add(new Option(p.name,p.id));}
+async function refresh(){try{$("history").textContent=JSON.stringify(await invoke("history"),null,2);}catch(e){$("history").textContent=String(e);}}
+$("kind").onchange=kind;for(const id of ["endpoint","executable","args"])$(id).oninput=reset;
+$("profiles").onchange=()=>{const p=profiles.find(p=>p.id===$("profiles").value);if(p){apply(p.target);$("profileName").value=p.name;}};
+$("save").onclick=async()=>{try{const p=await invoke("save_profile",{name:$("profileName").value,target:current()});await load();$("profiles").value=p.id;$("status").textContent="Profile saved";}catch(e){$("status").textContent=String(e);}};
+$("bundled").onclick=async()=>{try{apply(await invoke("bundled_target"));$("status").textContent="Bundled server selected";}catch(e){$("status").textContent=String(e);}};
+$("discover").onclick=async()=>{reset();$("discover").disabled=true;try{const t=current(),d=await invoke("discover",{target:t});target=t;$("extras").disabled=false;schemas=d.schemas;for(const s of schemas)$("tools").add(new Option(s.name,s.name));$("status").textContent="MCP "+d.protocol+" · "+schemas.length+" tools";$("tools").onchange();}catch(e){$("status").textContent=String(e);}finally{$("discover").disabled=false;}};
+$("tools").onchange=()=>{const s=schemas.find(s=>s.name===$("tools").value);$("schema").textContent=s?JSON.stringify(s,null,2):"";$("call").disabled=!s||!target;};
+$("call").onclick=async()=>{try{const args=JSON.parse($("arguments").value);if(!args||Array.isArray(args)||typeof args!=="object")throw Error("Arguments must be an object");$("call").disabled=true;const name=$("tools").value;const r=await invoke("call",{target,name,arguments:args,saveResult:$("saveResult").checked});$("result").textContent=JSON.stringify(r.result,null,2)+(r.history_error?"\nHistory: "+r.history_error:"");session.unshift({name,result:r.result});$("history").textContent=JSON.stringify(session,null,2);$("saveResult").checked=false;}catch(e){$("result").textContent=String(e);}finally{$("call").disabled=!target||!$("tools").value;}};
+$("refresh").onclick=refresh;
+$("extras").onclick=async()=>{if(!target)return;try{const d=await invoke("console_extra",{target,operation:{kind:"list"}});extras=[...(d.prompts||[]).map(p=>({kind:"get_prompt",name:p.name})),...(d.resources||[]).map(r=>({kind:"read_resource",uri:r.uri}))];$("extraItem").replaceChildren(new Option("Select item",""));extras.forEach((e,i)=>$("extraItem").add(new Option(e.kind==="get_prompt"?"Prompt · "+e.name:"Resource · "+e.uri,String(i))));$("extraResult").textContent=JSON.stringify(d,null,2);$("readExtra").disabled=true;}catch(e){$("extraResult").textContent=String(e);}};
+$("extraItem").onchange=()=>{$("readExtra").disabled=$("extraItem").value==="";};
+$("readExtra").onclick=async()=>{try{const item=extras[Number($("extraItem").value)];if(!item||!target)return;const operation={...item};if(item.kind==="get_prompt"){const args=JSON.parse($("extraArgs").value);if(!args||Array.isArray(args)||typeof args!=="object")throw Error("Arguments must be an object");operation.arguments=args;}const r=await invoke("console_extra",{target,operation});$("extraResult").textContent=JSON.stringify(r,null,2);}catch(e){$("extraResult").textContent=String(e);}};
+load().catch(e=>$("status").textContent=String(e));kind();
+</script></body></html>

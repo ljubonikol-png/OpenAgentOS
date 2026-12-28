@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "openagent-desktop"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+openagent-core = { path = "../../../crates/agent-core" }
+openagent-mcp = { path = "../../../crates/mcp-server" }
+url = "2"
