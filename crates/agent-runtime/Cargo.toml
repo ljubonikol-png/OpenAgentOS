@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "openagent-agent-runtime"
 version.workspace = true
 edition.workspace = true
@@ -13,6 +13,4 @@ openagent-policy-engine = { path = "../policy-engine" }
 serde_json.workspace = true
 thiserror.workspace = true
 async-trait.workspace = true
-
-[dev-dependencies]
 tokio.workspace = true

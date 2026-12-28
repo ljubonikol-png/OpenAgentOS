@@ -11,18 +11,22 @@
 - [x] Tool registry and descriptor discovery.
 - [x] Model adapter trait and capability negotiation contract.
 - [x] Initial tool-call execution loop with policy evaluation.
-- [x] Cancellation check between model turns and tool calls.
+- [x] Cancellation checks between model turns and tool calls.
 - [ ] Durable task checkpoints, approval continuation, and resume.
 - [ ] Full JSON Schema validation for tool inputs.
 - [ ] Structured audit event persistence.
 - [x] Deterministic runtime test with mock model and mock tool.
+- [x] Preserve assistant tool-call envelopes and tool-result correlation IDs.
 
 ## Phase 2 — Windows execution engine
-- [x] PowerShell command execution tool with timeout and captured output.
+- [x] PowerShell command execution with timeout and captured output.
 - [x] UTF-8 file read tool.
 - [x] Directory listing tool.
 - [x] UTF-8 file write tool.
-- [ ] Process lifecycle tools (enumerate, start, inspect, terminate).
+- [x] Process enumeration with live Windows integration test.
+- [x] Start executable directly with argv (no shell interpolation).
+- [x] Terminate process tree by PID (approval required by default policy).
+- [ ] Process lifecycle integration tests for start/inspect/terminate.
 - [ ] Window enumeration and focus.
 - [ ] Windows UI Automation and accessibility tree.
 - [ ] Screenshot, mouse, keyboard, clipboard.
@@ -31,16 +35,21 @@
 - [ ] Fine-grained path, process, domain, and privilege policy scopes.
 
 ## Phase 3 — Model connectivity
-- [ ] OpenAI-compatible API adapter.
-- [ ] Anthropic adapter.
-- [ ] Gemini adapter.
-- [ ] Ollama and OpenAI-compatible local endpoints.
-- [ ] Generic custom endpoint configuration.
-- [ ] Streaming and tool-call compatibility tests.
+- [x] OpenAI-compatible chat-completions adapter.
+- [x] Provider-neutral message, tool-call, and tool-result structures.
+- [x] Tool schema mapping and tool-call argument parsing.
+- [x] HTTPS enforcement for remote endpoints; HTTP permitted only for loopback local inference.
+- [ ] End-to-end HTTP adapter test against a local mock endpoint.
+- [ ] Anthropic native adapter.
+- [ ] Gemini native adapter.
+- [ ] Ollama model discovery and compatibility tests.
+- [ ] Generic custom endpoint configuration UI.
+- [ ] Streaming and provider-specific tool-call compatibility tests.
+- [ ] Secure credential storage using OS credential vault.
 
 ## Phase 4 — Desktop application
 - [ ] Tauri desktop shell.
-- [ ] Model/provider setup and secure credential storage.
+- [ ] Provider setup and secure credential storage.
 - [ ] Task chat and live execution timeline.
 - [ ] Capability browser and permission editor.
 - [ ] Task history, checkpoints, logs, and emergency stop.
@@ -63,11 +72,10 @@
 
 ## Current hardware baseline
 
-- Windows 11 Pro Insider Preview, build 26320, x64.
+- Windows 11 x64.
 - Intel Core i5-7500T, 4 cores / 4 threads.
-- 15.6 GB RAM.
-- Intel HD Graphics 630, 1 GB reported shared/dedicated adapter memory.
-- D: volume NTFS, approximately 488 GB free at initial inspection.
+- Approximately 16 GB RAM.
+- Intel HD Graphics 630.
 
 This hardware is suitable for developing and testing the orchestration/runtime and small local models. It is not a suitable target for assuming high-performance large local LLM inference; cloud and remote model adapters remain necessary options.
 

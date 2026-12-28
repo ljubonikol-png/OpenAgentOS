@@ -1,16 +1,26 @@
 # OpenAgent OS
 
-Universal, model-agnostic computer-use agent for Windows, designed as an independently developed open-source product that users control.
+Universal, model-agnostic computer-use agent for Windows, developed as an independent project with user-controlled capabilities and policy.
 
 ## Product contract
 
 Users connect a compatible model/provider or a local model. The platform exposes a dynamically extensible set of computer capabilities, executes approved actions, returns observations to the model, and supports iterative task completion.
 
-The application itself will not impose artificial command, session, or task-count quotas. Actual limits imposed by an external model provider, operating system, hardware, network, or user policy remain outside the application's control and must be reported transparently.
+OpenAgent OS will not impose artificial command, session, or task-count quotas. External model-provider limits, operating-system permissions, hardware, network availability, and user-defined policy remain external constraints and must be reported transparently.
 
-## Development status
+## Current implementation
 
-Early implementation. The current Windows tool host includes PowerShell execution, UTF-8 file read/write, and directory listing. These are foundational components, not a complete desktop agent. See `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, and `docs/ORIGINALITY_AND_PROVENANCE.md`.
+- Rust workspace with six crates.
+- Provider-neutral model and tool contracts.
+- OpenAI-compatible chat-completions adapter with tool calling.
+- HTTPS remote endpoints; HTTP only for loopback local inference endpoints.
+- Agent loop with correlated tool calls and tool results.
+- User policy engine with allow/deny/approval decisions.
+- Windows PowerShell execution, file read/write, directory listing.
+- Windows process listing, direct process start, and process-tree termination tools.
+- Local Git history and provenance documentation.
+
+This is still an engineering build, not a complete end-user desktop application. The Tauri GUI, durable approval/resume flow, secure credential vault, visual automation, browser control, and release packaging remain in development. See `docs/ROADMAP.md` and `docs/ARCHITECTURE.md`.
 
 ## Workspace
 
@@ -21,15 +31,8 @@ Early implementation. The current Windows tool host includes PowerShell executio
 - `model-providers`: provider adapters and local model connectors.
 - `policy-engine`: user-defined permissions, approvals, and audit decisions.
 - `apps/desktop`: planned desktop shell.
-- `extensions`: planned independently installable capability packs.
+- `extensions`: planned capability packs.
 
-## Non-goals
+## License and provenance
 
-- No mandatory hosted API proxy.
-- No mandatory paid model subscription.
-- No artificial per-command or per-session quotas imposed by OpenAgent OS.
-- No claim that every imaginable operation is technically possible; capabilities depend on OS, hardware, installed software, permissions, and model competence.
-
-## License
-
-The initial workspace is marked MIT, but final project licensing is pending dependency, provenance, and legal review. No public distribution until the release gates are complete.
+The workspace is currently marked MIT, subject to final dependency and provenance review before release. Third-party dependencies retain their own licenses and notices. See `docs/ORIGINALITY_AND_PROVENANCE.md`. No public distribution until release gates are complete.
