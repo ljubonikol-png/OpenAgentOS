@@ -57,3 +57,12 @@ mod tests {
 
 #[cfg(windows)]
 pub mod windows_tools;
+
+pub mod process_tools;
+
+#[cfg(windows)]
+pub fn register_all_windows_tools(registry: &mut ToolRegistry) -> Result<(), RegistryError> {
+    windows_tools::register_windows_core_tools(registry)?;
+    process_tools::register_process_tools(registry)?;
+    Ok(())
+}
