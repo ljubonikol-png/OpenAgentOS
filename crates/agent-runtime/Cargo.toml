@@ -1,0 +1,16 @@
+[package]
+name = "openagent-agent-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+openagent-core = { path = "../agent-core" }
+openagent-tool-api = { path = "../tool-api" }
+openagent-tool-host = { path = "../tool-host" }
+openagent-model-providers = { path = "../model-providers" }
+openagent-policy-engine = { path = "../policy-engine" }
+serde_json.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
