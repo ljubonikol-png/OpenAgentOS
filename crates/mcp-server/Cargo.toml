@@ -5,6 +5,13 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+getrandom = "0.3"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security_Credentials"] }
+schemars = "1"
+async-trait.workspace = true
+openagent-tool-api = { path = "../tool-api" }
+openagent-tool-host = { path = "../tool-host" }
+openagent-policy-engine = { path = "../policy-engine" }
 axum = "0.8"
 rmcp = { version = "3", features = ["server", "macros", "transport-io", "client", "transport-child-process", "transport-streamable-http-client-reqwest", "transport-streamable-http-server"] }
 serde.workspace = true

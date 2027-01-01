@@ -11,3 +11,7 @@ Thumbs.db
 apps/desktop/src-tauri/binaries/*.exe
 apps/desktop/src-tauri/gen/schemas/
 /work/
+
+dist/
+bin/*.exe
+bin/*.old

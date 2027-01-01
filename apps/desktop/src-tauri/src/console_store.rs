@@ -5,6 +5,9 @@ use std::{fs, io::Write, path::PathBuf, sync::Mutex};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Target {
+    LocalAuthenticated {
+        port: u16,
+    },
     Http {
         endpoint: String,
     },
@@ -66,6 +69,9 @@ pub fn profiles() -> Result<Vec<Profile>, String> {
 pub fn save_profile(name: String, target: Target) -> Result<Profile, String> {
     if name.trim().is_empty() {
         return Err("Profile name is required".into());
+    }
+    if matches!(&target, Target::LocalAuthenticated { .. }) {
+        return Err("Local authenticated target cannot be saved as a profile".into());
     }
     if let Target::Http { endpoint } = &target {
         let p = crate::mcp_profiles::add(name, endpoint.clone())?;
@@ -158,6 +164,18 @@ pub fn bundled_target() -> Result<Target, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_authenticated_round_trip() {
+        let target = Target::LocalAuthenticated { port: 3003 };
+        let value = serde_json::to_value(&target).unwrap();
+        assert_eq!(value["kind"], "localauthenticated");
+        assert_eq!(value["port"], 3003);
+        assert!(matches!(
+            serde_json::from_value::<Target>(value).unwrap(),
+            Target::LocalAuthenticated { port: 3003 }
+        ));
+    }
+
     #[test]
     fn targets_round_trip() {
         let target = Target::Stdio {

@@ -1,3 +1,6 @@
+pub mod credential_store;
+pub mod http_security;
+pub mod tool_adapter;
 use rmcp::{
     ClientLifecycleMode, ClientServiceExt,
     model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
@@ -267,4 +270,108 @@ pub async fn console_operation(
     .await;
     let _ = client.cancel().await;
     result
+}
+
+/// Inspect the local OpenAgentOS MCP server using its Windows Credential Manager token.
+pub async fn inspect_authenticated_local_http(port: u16) -> Result<HttpDiscovery, String> {
+    use rmcp::transport::StreamableHttpClientTransport;
+    use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+    let token = crate::credential_store::read_mcp_token()?;
+    let endpoint = format!("http://127.0.0.1:{port}/mcp");
+    let mut config = StreamableHttpClientTransportConfig::default();
+    config.uri = endpoint.into();
+    config.auth_header = Some(token);
+    let transport = StreamableHttpClientTransport::from_config(config);
+    let client = ClientConfig::default()
+        .serve_with_lifecycle(
+            transport,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    let result = client.list_all_tools().await.map_err(|e| e.to_string());
+    let _ = client.cancel().await;
+    let listed = result?;
+    Ok(HttpDiscovery {
+        protocol: "2026-07-28".into(),
+        tools: listed.iter().map(|tool| tool.name.to_string()).collect(),
+        schemas: listed
+            .iter()
+            .map(|tool| {
+                serde_json::json!({
+                    "name": tool.name,
+                    "description": tool.description,
+                    "inputSchema": tool.input_schema
+                })
+            })
+            .collect(),
+    })
+}
+
+pub async fn verify_authenticated_local_http_call(port: u16) -> Result<(), String> {
+    use rmcp::transport::{
+        StreamableHttpClientTransport, streamable_http_client::StreamableHttpClientTransportConfig,
+    };
+    let token = crate::credential_store::read_mcp_token()?;
+    let mut config = StreamableHttpClientTransportConfig::default();
+    config.uri = format!("http://127.0.0.1:{port}/mcp").into();
+    config.auth_header = Some(token);
+    let transport = StreamableHttpClientTransport::from_config(config);
+    let client = ClientConfig::default()
+        .serve_with_lifecycle(
+            transport,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    let result = client
+        .call_tool(CallToolRequestParams::new("openagent_version"))
+        .await;
+    let _ = client.cancel().await;
+    let result = result.map_err(|e| e.to_string())?;
+    if result.is_error.unwrap_or(false) {
+        return Err("Authenticated MCP tool returned an error".into());
+    }
+    if result.content.is_empty() {
+        return Err("Authenticated MCP tool returned no content".into());
+    }
+    Ok(())
+}
+
+pub async fn call_authenticated_local_http(
+    port: u16,
+    name: String,
+    arguments: serde_json::Map<String, serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    use rmcp::transport::{
+        StreamableHttpClientTransport, streamable_http_client::StreamableHttpClientTransportConfig,
+    };
+    let token = crate::credential_store::read_mcp_token()?;
+    let mut config = StreamableHttpClientTransportConfig::default();
+    config.uri = format!("http://127.0.0.1:{port}/mcp").into();
+    config.auth_header = Some(token);
+    let transport = StreamableHttpClientTransport::from_config(config);
+    let client = ClientConfig::default()
+        .serve_with_lifecycle(
+            transport,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    let listed = client.list_all_tools().await.map_err(|e| e.to_string())?;
+    if !listed.iter().any(|tool| tool.name == name) {
+        let _ = client.cancel().await;
+        return Err("Tool is not advertised by the local server".into());
+    }
+    let result = client
+        .call_tool(CallToolRequestParams::new(name).with_arguments(arguments))
+        .await;
+    let _ = client.cancel().await;
+    serde_json::to_value(result.map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }

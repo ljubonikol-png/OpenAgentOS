@@ -10,6 +10,9 @@ use std::{path::Path, time::Duration};
 async fn discover(target: Target) -> Result<openagent_mcp::HttpDiscovery, String> {
     tokio::time::timeout(Duration::from_secs(30), async {
         match target {
+            Target::LocalAuthenticated { port } => {
+                openagent_mcp::inspect_authenticated_local_http(port).await
+            }
             Target::Http { endpoint } => openagent_mcp::discover_http(&endpoint).await,
             Target::Stdio { executable, args } => {
                 openagent_mcp::discover_stdio(Path::new(&executable), &args).await
@@ -27,6 +30,9 @@ async fn console_extra(
     use openagent_mcp::ConsoleTransport;
     tokio::time::timeout(Duration::from_secs(60), async {
         match target {
+            Target::LocalAuthenticated { .. } => {
+                Err("Local authenticated MCP operation is not yet connected".into())
+            }
             Target::Http { endpoint } => {
                 openagent_mcp::console_operation(ConsoleTransport::Http(&endpoint), operation).await
             }
@@ -57,6 +63,9 @@ async fn call(
 ) -> Result<CallReply, String> {
     let result = tokio::time::timeout(Duration::from_secs(60), async {
         match target {
+            Target::LocalAuthenticated { port } => {
+                openagent_mcp::call_authenticated_local_http(port, name.clone(), arguments).await
+            }
             Target::Http { endpoint } => {
                 openagent_mcp::call_http(&endpoint, name.clone(), arguments).await
             }

@@ -18,6 +18,12 @@ use rmcp::{
 use serde_json::json;
 use std::{collections::HashMap, path::PathBuf};
 
+#[derive(Debug, serde::Deserialize, serde::Serialize, schemars::JsonSchema)]
+struct AdapterDispatchRequest {
+    name: String,
+    arguments: serde_json::Value,
+}
+
 #[derive(Clone)]
 
 struct OpenAgentServer {
@@ -70,6 +76,51 @@ fn history_path() -> Result<PathBuf, String> {
 
 #[tool_router]
 impl OpenAgentServer {
+    #[tool(description = "Report MCP adapter availability without executing Windows tools.")]
+    fn adapter_health(&self) -> String {
+        json!({"adapter":"registered","execution_enabled":false}).to_string()
+    }
+    #[tool(description = "Dispatch a registered tool through the policy-enforced adapter.")]
+    async fn adapter_dispatch(
+        &self,
+        rmcp::handler::server::wrapper::Parameters(request): rmcp::handler::server::wrapper::Parameters<AdapterDispatchRequest>,
+    ) -> String {
+        use openagent_mcp::tool_adapter::{DispatchResult, McpToolAdapter};
+        use openagent_policy_engine::UserPolicy;
+        use openagent_tool_api::ToolContext;
+        use openagent_tool_host::ToolRegistry;
+        use std::sync::Arc;
+        let adapter = McpToolAdapter::new(
+            Arc::new({
+                let mut registry = ToolRegistry::default();
+                registry
+                    .register(Arc::new(openagent_mcp::tool_adapter::AdapterEchoTool))
+                    .expect("Echo registration failed");
+                registry
+            }),
+            Arc::new(UserPolicy::default()),
+        );
+        let result = adapter
+            .dispatch(
+                &request.name,
+                request.arguments,
+                ToolContext {
+                    task_id: "mcp-dispatch".into(),
+                    cancellation_requested: false,
+                    timeout: None,
+                },
+            )
+            .await;
+        match result {
+            DispatchResult::Completed(outcome) => {
+                json!({"status":"completed","output":outcome.output}).to_string()
+            }
+            DispatchResult::Denied => json!({"status":"denied"}).to_string(),
+            DispatchResult::ApprovalRequired => json!({"status":"approval_required"}).to_string(),
+            DispatchResult::ToolNotFound => json!({"status":"tool_not_found"}).to_string(),
+            DispatchResult::InvalidArguments => json!({"status":"invalid_arguments"}).to_string(),
+        }
+    }
     #[tool(description = "Return the OpenAgentOS MCP server version.")]
     fn openagent_version(&self) -> String {
         json!({"version": env!("CARGO_PKG_VERSION")}).to_string()
@@ -168,14 +219,75 @@ fn http_router() -> axum::Router {
     axum::Router::new().route_service("/mcp", service)
 }
 
+fn secured_http_router(
+    security: std::sync::Arc<openagent_mcp::http_security::HttpSecurity>,
+) -> axum::Router {
+    use axum::{
+        extract::State,
+        http::{HeaderMap, StatusCode},
+        middleware::{self, Next},
+        response::Response,
+    };
+    async fn authorize_request(
+        State(security): State<std::sync::Arc<openagent_mcp::http_security::HttpSecurity>>,
+        headers: HeaderMap,
+        request: axum::extract::Request,
+        next: Next,
+    ) -> Result<Response, StatusCode> {
+        security.authorize(&headers)?;
+        Ok(next.run(request).await)
+    }
+    http_router().layer(middleware::from_fn_with_state(security, authorize_request))
+}
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) == Some("--http") {
+    if args.first().map(String::as_str) == Some("--self-test-http") {
+        if args.len() != 2 {
+            return Err("Usage: openagent-mcp --self-test-http <port>".into());
+        }
+        let port: u16 = args[1].parse()?;
+        let result = openagent_mcp::inspect_authenticated_local_http(port).await?;
+        if !result.tools.iter().any(|name| name == "openagent_version") {
+            return Err("MCP self-test failed: version tool not advertised".into());
+        }
+        openagent_mcp::verify_authenticated_local_http_call(port).await?;
+        println!("AUTHENTICATED MCP SELF-TEST PASSED");
+    } else if args.len() == 1 && args[0] == "--init-http-credential" {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes).map_err(|_| "Secure token generation failed")?;
+        let mut token = String::with_capacity(64);
+        for byte in bytes {
+            use std::fmt::Write;
+            write!(&mut token, "{byte:02x}")?;
+        }
+        bytes.fill(0);
+        let result = openagent_mcp::credential_store::create_mcp_token(&token);
+        if let Err(error) = result {
+            token.clear();
+            return Err(error.into());
+        }
+        let verified = openagent_mcp::credential_store::read_mcp_token()
+            .map(|stored| stored == token)
+            .unwrap_or(false);
+        token.clear();
+        if !verified {
+            return Err("Credential verification failed".into());
+        }
+        println!("HTTP credential initialized and verified");
+    } else if args.first().map(String::as_str) == Some("--http") {
+        let token = openagent_mcp::credential_store::read_mcp_token()
+            .map_err(|e| format!("HTTP credential unavailable: {e}"))?;
+        let _security = openagent_mcp::http_security::HttpSecurity::new(token)
+            .map_err(|e| format!("HTTP authentication configuration invalid: {e}"))?;
         let port: u16 = args.get(1).map(String::as_str).unwrap_or("3000").parse()?;
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
         eprintln!("OpenAgentOS MCP: http://{}/mcp", listener.local_addr()?);
-        axum::serve(listener, http_router()).await?;
+        axum::serve(
+            listener,
+            secured_http_router(std::sync::Arc::new(_security)),
+        )
+        .await?;
     } else if args.is_empty() {
         let service = OpenAgentServer::new().serve(stdio()).await?;
         service.waiting().await?;

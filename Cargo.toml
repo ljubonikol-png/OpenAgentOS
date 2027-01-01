@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+  "crates/mcp-stdio",
   "crates/agent-core",
   "crates/tool-api",
   "crates/policy-engine",

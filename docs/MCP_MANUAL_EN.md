@@ -1,0 +1,143 @@
+﻿# OpenAgent MCP 0.1.0 - User Manual
+
+## 1. What it is
+A local MCP server for Windows. It lets an AI client run PowerShell, read, write and list files, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
+
+## 2. Requirements
+Windows 10 or 11 (64-bit), Windows PowerShell 5.1, an MCP client. Google Chrome only for chrome_open.
+
+## 3. Installation
+1. Run `OpenAgentMCP-Setup-0.1.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
+2. The files go to `%LOCALAPPDATA%\Programs\OpenAgentMCP`.
+3. If Claude Desktop settings exist, you are asked whether to add the server. A backup of the settings is kept.
+4. Fully quit the AI client and start it again.
+
+Options: `/quiet`, `/noconfig`, `/dir=C:\path`, `/uninstall`.
+
+## 4. Connecting clients
+Replace `USER` with your Windows user name. Backslashes are doubled in JSON.
+
+Claude Desktop, Cursor, Cline (mcpServers format):
+```json
+{ "mcpServers": { "openagent": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+```
+VS Code (`.vscode\mcp.json`):
+```json
+{ "servers": { "openagent": { "type": "stdio", "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+```
+Codex CLI (`config.toml`):
+```toml
+[mcp_servers.openagent]
+command = 'C:\Users\USER\AppData\Local\Programs\OpenAgentMCP\openagent-mcp.exe'
+```
+
+### Local HTTP
+Run in PowerShell and keep the window open:
+```
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\OpenAgentMCP\pokreni-http.ps1"
+```
+URL `http://127.0.0.1:8765/mcp`, header `Authorization: Bearer TOKEN`. The token is in `%LOCALAPPDATA%\OpenAgentOS\mcp-token.txt`. The server answers POST requests with JSON (no SSE stream). Web-based AI apps cannot reach 127.0.0.1.
+
+## 5. Everyday use
+Just ask in plain language, for example:
+- "List the files in D:\Projects."
+- "Run the tests and fix the first error."
+- "Take a screenshot and tell me what is open."
+- "Open Notepad and type a shopping list."
+
+For screen work the AI should: list windows, focus one, read its element tree or take a screenshot, act, then take another screenshot to check.
+
+Mouse: move, left, right, middle, double, down, up, scroll. Drag = down at the start, up at the end. Screenshot pixels match mouse coordinates when `left` and `top` are 0; with monitors left of or above the main one, add `left`/`top`.
+
+Keys (SendKeys syntax): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `{ESC}`. Example `^s`. The Windows key is not supported. For long text or special characters write to the clipboard and send `^v`.
+
+## 6. Limits
+- The AI has the rights of your Windows account. For administrator tasks, start the AI client with "Run as administrator".
+- It cannot answer UAC prompts or control the lock screen.
+- File read and write tools handle UTF-8 text only. Use PowerShell for binary files, delete, move and search.
+- PowerShell commands stop after 120 seconds unless `timeout_ms` is given.
+
+## 7. Security
+The server does not apply the OpenAgentOS policy engine. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\OpenAgentOS\screenshots`; delete them from time to time.
+
+## 8. Troubleshooting
+- Tools do not appear: quit the client completely (also from the tray) and check the path in its settings. The Microsoft Store version of Claude may keep settings elsewhere: use Settings > Developer > Edit Config.
+- HTTP 401: wrong or missing token. 403: the request came from a browser or used another host name.
+- Clicks miss: take a new screenshot and check `left`/`top`.
+- A click does nothing in an admin window: run the client as administrator.
+
+## 9. Uninstall
+Windows Settings > Apps > OpenAgent MCP, or run the setup file with `/uninstall`. The token and screenshots stay in `%LOCALAPPDATA%\OpenAgentOS`.
+
+## 10. Tool reference
+### chrome_open
+
+Open Google Chrome, optionally at an HTTP or HTTPS URL. Use windows.desktop to inspect Chrome windows and interact with their accessible controls.
+
+```json
+{"properties":{"url":{"type":"string"}},"type":"object"}
+```
+
+### filesystem_list_directory
+
+List files and directories at a local path, including names, types, and sizes.
+
+```json
+{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"}
+```
+
+### filesystem_read_file
+
+Read a UTF-8 text file from the local computer. Binary files should use a dedicated inspection tool.
+
+```json
+{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"}
+```
+
+### filesystem_write_file
+
+Create or overwrite a UTF-8 text file at the requested path. Parent directories must already exist.
+
+```json
+{"additionalProperties":false,"properties":{"content":{"type":"string"},"path":{"type":"string"}},"required":["path","content"],"type":"object"}
+```
+
+### process_list
+
+Enumerate running Windows processes, returning process ID, name, and executable path when available.
+
+```json
+{"additionalProperties":false,"properties":{"limit":{"maximum":2000,"minimum":1,"type":"integer"},"name_filter":{"type":"string"}},"type":"object"}
+```
+
+### process_start
+
+Start an executable directly without invoking a shell. Arguments are passed as separate argv values.
+
+```json
+{"additionalProperties":false,"properties":{"args":{"items":{"type":"string"},"type":"array"},"program":{"type":"string"},"working_directory":{"type":"string"}},"required":["program"],"type":"object"}
+```
+
+### process_terminate
+
+Terminate a Windows process tree by PID. This is a destructive process action and requires user policy approval.
+
+```json
+{"additionalProperties":false,"properties":{"pid":{"minimum":1,"type":"integer"}},"required":["pid"],"type":"object"}
+```
+
+### windows_desktop
+
+Inspect and interact with Windows UI Automation elements, windows, mouse, keyboard, clipboard and screenshots. Element indices are from the latest tree and may change. mouse operation: move, left, right, middle, double, down, up (drag = down then up), scroll (value = delta, 120 per notch). keys uses .NET SendKeys syntax (^s, %{F4}, {ENTER}). element operation: focus, invoke, set_value. window operation: focus, close, minimize, maximize, restore.
+
+```json
+{"properties":{"action":{"enum":["windows","tree","element","window","mouse","keys","clipboard_read","clipboard_write","screenshot"],"type":"string"},"hwnd":{"type":"integer"},"index":{"type":"integer"},"keys":{"type":"string"},"limit":{"type":"integer"},"offset":{"type":"integer"},"operation":{"type":"string"},"text":{"type":"string"},"value":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"}},"required":["action"],"type":"object"}
+```
+
+### windows_powershell_execute
+
+Execute a PowerShell command on the user's Windows computer and return stdout, stderr, and exit code. The command runs with the current user's Windows permissions.
+
+```json
+{"additionalProperties":false,"properties":{"command":{"description":"PowerShell source code to execute","type":"string"},"timeout_ms":{"maximum":86400000,"minimum":100,"type":"integer"},"working_directory":{"description":"Optional existing working directory","type":"string"}},"required":["command"],"type":"object"}
+```

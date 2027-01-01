@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 try {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    Add-Type -Name Dpi -Namespace OpenAgent -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+    [OpenAgent.Dpi]::SetProcessDPIAware() | Out-Null
     $p = $env:OPENAGENT_UI_INPUT | ConvertFrom-Json
     $result = $null
     switch ($p.action) {
@@ -78,6 +80,7 @@ try {
             [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new([int]$p.x, [int]$p.y)
             if ($p.operation -ne 'move') {
                 Add-Type -TypeDefinition @'
+using System;
 using System.Runtime.InteropServices;
 public static class OpenAgentMouse {
     [DllImport("user32.dll")]
@@ -88,10 +91,14 @@ public static class OpenAgentMouse {
                     'left' { @(2, 4) }
                     'right' { @(8, 16) }
                     'double' { @(2, 4, 2, 4) }
+                    'middle' { @(32, 64) }
+                    'down' { @(2) }
+                    'up' { @(4) }
+                    'scroll' { @(2048) }
                     default { throw 'Unknown mouse operation' }
                 }
                 foreach ($flag in $flags) {
-                    [OpenAgentMouse]::mouse_event([uint32]$flag, 0, 0, 0, [UIntPtr]::Zero)
+                    [OpenAgentMouse]::mouse_event([uint32]$flag, 0, 0, $(if ($p.operation -eq 'scroll') { [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$p.value), 0) } else { [uint32]0 }), [UIntPtr]::Zero)
                     Start-Sleep -Milliseconds 40
                 }
             }

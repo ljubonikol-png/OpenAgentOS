@@ -77,7 +77,7 @@ impl ComputerTool for DesktopUiTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "windows.desktop".into(),
-            description: "Inspect and interact with Windows UI Automation elements, windows, mouse, keyboard, clipboard and screenshots. Element indices are from the latest tree and may change.".into(),
+            description: "Inspect and interact with Windows UI Automation elements, windows, mouse, keyboard, clipboard and screenshots. Element indices are from the latest tree and may change. mouse operation: move, left, right, middle, double, down, up (drag = down then up), scroll (value = delta, 120 per notch). keys uses .NET SendKeys syntax (^s, %{F4}, {ENTER}). element operation: focus, invoke, set_value. window operation: focus, close, minimize, maximize, restore.".into(),
             input_schema: json!({"type":"object","properties":{
                 "action":{"type":"string","enum":["windows","tree","element","window","mouse","keys","clipboard_read","clipboard_write","screenshot"]},
                 "hwnd":{"type":"integer"},"index":{"type":"integer"},"offset":{"type":"integer"},"limit":{"type":"integer"},

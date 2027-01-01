@@ -1,0 +1,16 @@
+OpenAgent MCP - povezivanje
+
+1) Klijenti koji sami pokrecu server (stdio): Claude Desktop, Cursor, Cline i slicni
+{ "mcpServers": { "openagent": { "command": "D:\\OpenAgentOS\\bin\\openagent-mcp.exe" } } }
+
+VS Code (.vscode\mcp.json):
+{ "servers": { "openagent": { "type": "stdio", "command": "D:\\OpenAgentOS\\bin\\openagent-mcp.exe" } } }
+
+Codex CLI (.codex\config.toml):
+[mcp_servers.openagent]
+command = 'D:\OpenAgentOS\bin\openagent-mcp.exe'
+
+2) Klijenti preko lokalnog HTTP-a:
+powershell -ExecutionPolicy Bypass -File D:\OpenAgentOS\bin\pokreni-http.ps1
+URL: http://127.0.0.1:8765/mcp
+Header: Authorization: Bearer <token iz %LOCALAPPDATA%\OpenAgentOS\mcp-token.txt>

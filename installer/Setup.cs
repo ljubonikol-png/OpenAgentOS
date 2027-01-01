@@ -1,0 +1,109 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Web.Script.Serialization;
+using Microsoft.Win32;
+
+class Setup {
+    static string[] Files = { "openagent-mcp.exe", "pokreni-http.ps1", "MCP_MANUAL_EN.md", "MCP_MANUAL_SR.md" };
+    const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenAgentMCP";
+    static bool quiet, noconfig;
+
+    static int Main(string[] args) {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\OpenAgentMCP");
+        bool remove = false;
+        foreach (string a in args) {
+            if (a == "/uninstall") remove = true;
+            else if (a == "/quiet") quiet = true;
+            else if (a == "/noconfig") noconfig = true;
+            else if (a.StartsWith("/dir=")) dir = Path.GetFullPath(a.Substring(5));
+        }
+        int code = 0;
+        try { if (remove) Uninstall(dir); else Install(dir); }
+        catch (Exception e) { Console.WriteLine("GRESKA / ERROR: " + e.Message); code = 1; }
+        if (!quiet) { Console.WriteLine("Enter..."); Console.ReadLine(); }
+        return code;
+    }
+
+    static void Install(string dir) {
+        Directory.CreateDirectory(dir);
+        foreach (string name in Files) {
+            string target = Path.Combine(dir, name);
+            // pokrenuti exe se ne moze prepisati, ali moze preimenovati
+            if (File.Exists(target) && name.EndsWith(".exe")) {
+                try { File.Delete(target); }
+                catch (UnauthorizedAccessException) { File.Move(target, target + "." + DateTime.Now.Ticks + ".old"); }
+            }
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+            using (FileStream f = File.Create(target)) s.CopyTo(f);
+        }
+        string self = Assembly.GetExecutingAssembly().Location;
+        string un = Path.Combine(dir, "uninstall.exe");
+        if (!String.Equals(self, un, StringComparison.OrdinalIgnoreCase)) File.Copy(self, un, true);
+        if (!noconfig) {
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key)) {
+                k.SetValue("DisplayName", "OpenAgent MCP");
+                k.SetValue("DisplayVersion", "0.1.0");
+                k.SetValue("InstallLocation", dir);
+                k.SetValue("UninstallString", "\"" + un + "\" /uninstall /dir=\"" + dir + "\"");
+            }
+            if (Ask("Dodati u Claude Desktop? / Add to Claude Desktop?")) Config(Path.Combine(dir, Files[0]), true);
+        }
+        Console.WriteLine("Instalirano / Installed: " + dir);
+    }
+
+    static bool Ask(string q) {
+        if (!File.Exists(ConfigPath())) return false;
+        if (quiet) return true;
+        Console.Write(q + " [y/n] ");
+        string a = (Console.ReadLine() ?? "").Trim().ToLower();
+        return a == "y" || a == "d";
+    }
+
+    static string ConfigPath() {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Claude\claude_desktop_config.json");
+    }
+
+    static void Config(string exe, bool add) {
+        string p = ConfigPath();
+        if (!File.Exists(p)) return;
+        var json = new JavaScriptSerializer();
+        var root = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(p)) ?? new Dictionary<string, object>();
+        object o;
+        var servers = root.TryGetValue("mcpServers", out o) ? (Dictionary<string, object>)o : new Dictionary<string, object>();
+        if (add) {
+            servers["openagent"] = new Dictionary<string, object> { { "command", exe } };
+        } else {
+            if (!servers.TryGetValue("openagent", out o)) return;
+            object cmd;
+            if (!((Dictionary<string, object>)o).TryGetValue("command", out cmd) || !String.Equals(cmd as string, exe, StringComparison.OrdinalIgnoreCase)) return;
+            servers.Remove("openagent");
+        }
+        root["mcpServers"] = servers;
+        File.Copy(p, p + "." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bak", true);
+        File.WriteAllText(p, json.Serialize(root));
+    }
+
+    static void Uninstall(string dir) {
+        if (!noconfig) {
+            Config(Path.Combine(dir, Files[0]), false);
+            Registry.CurrentUser.DeleteSubKey(Key, false);
+        }
+        foreach (string name in Files) {
+            string t = Path.Combine(dir, name);
+            if (File.Exists(t)) {
+                try { File.Delete(t); }
+                catch (UnauthorizedAccessException) { Console.WriteLine("U upotrebi, ugasi AI klijenta / In use: " + t); }
+            }
+        }
+        // uninstall.exe ne moze da obrise sam sebe dok radi; rmdir brise folder samo ako je prazan
+        string un = Path.Combine(dir, "uninstall.exe");
+        var psi = new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + un + "\" & rmdir \"" + dir + "\"");
+        psi.CreateNoWindow = true; psi.UseShellExecute = false;
+        psi.WorkingDirectory = Path.GetTempPath();
+        Process.Start(psi);
+        Console.WriteLine("Deinstalirano / Uninstalled.");
+    }
+}
