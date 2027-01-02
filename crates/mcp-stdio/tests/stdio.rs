@@ -6,6 +6,7 @@ use std::{
 };
 
 struct Server {
+    home: std::path::PathBuf,
     child: Child,
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
@@ -13,13 +14,23 @@ struct Server {
 
 impl Server {
     fn start() -> Self {
+        Self::with_policy(json!({}))
+    }
+    fn with_policy(policy: Value) -> Self {
+        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let home = std::env::temp_dir().join(format!("oa-stdio-{}-{number}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("policy.json"), policy.to_string()).unwrap();
         let mut child = Command::new(env!("CARGO_BIN_EXE_openagent-mcp-stdio"))
+            .env("OPENAGENT_MCP_DIR", &home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
         let (stdin, stdout) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
         Self {
+            home,
             child,
             stdin,
             stdout: BufReader::new(stdout),
@@ -33,7 +44,6 @@ impl Server {
         self.stdout.read_line(&mut line).unwrap();
         serde_json::from_str(&line).unwrap_or_else(|_| panic!("nije JSON-RPC: {line:?}"))
     }
-    #[cfg(windows)]
     fn call(&mut self, name: &str, arguments: Value) -> Value {
         let reply = self.request("tools/call", json!({"name": name, "arguments": arguments}));
         serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
@@ -44,6 +54,7 @@ impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.home);
     }
 }
 
@@ -70,6 +81,47 @@ fn every_tool_has_title_and_object_schema() {
         assert_eq!(tool["inputSchema"]["type"], "object");
         assert!(!tool["name"].as_str().unwrap().contains('.'));
     }
+}
+
+#[test]
+fn policy_hides_and_blocks_tools_and_writes_audit_log() {
+    let mut server = Server::with_policy(json!({"deny_tools": ["process_terminate"]}));
+    let listed = server.request("tools/list", json!({})).to_string();
+    assert!(!listed.contains("process_terminate") && listed.contains("process_list"));
+    let blocked = server.call("process_terminate", json!({"pid": 4_000_000_000_u32}));
+    assert!(
+        blocked["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("Blocked by user policy")
+    );
+    server.call("process_list", json!({"limit": 1}));
+    let log: Vec<Value> = std::fs::read_dir(&server.home)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|e| e == "jsonl"))
+        .flat_map(|path| {
+            let text = std::fs::read_to_string(path).unwrap();
+            text.lines()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect::<Vec<Value>>()
+        })
+        .collect();
+    let events: Vec<_> = log.iter().map(|e| e["event"].as_str().unwrap()).collect();
+    assert_eq!(events, ["denied", "call", "result"]);
+    assert_eq!(log[1]["call"], log[2]["call"]);
+}
+
+#[test]
+fn broken_policy_blocks_calls_with_an_explanation() {
+    let mut server = Server::with_policy(json!({"deny_tool": []}));
+    let reply = server.call("process_list", json!({}));
+    assert!(
+        reply["error"]
+            .as_str()
+            .unwrap()
+            .contains("policy.json is not valid")
+    );
 }
 
 #[cfg(windows)]
@@ -103,6 +155,71 @@ mod windows {
         assert!(reply["result"]["pid"].is_u64());
         std::thread::sleep(std::time::Duration::from_secs(1));
         assert_eq!(server.request("ping", json!({}))["result"], json!({}));
+    }
+
+    #[test]
+    fn folder_rules_hold_against_windows_path_tricks() {
+        let root = std::env::temp_dir().join(format!("oa-rules-{}", std::process::id()));
+        let secret = root.join("Tajni folder");
+        std::fs::create_dir_all(&secret).unwrap();
+        std::fs::write(secret.join("a.txt"), "TAJNA").unwrap();
+        std::fs::write(root.join("b.txt"), "JAVNO").unwrap();
+        let junction = Command::new("cmd.exe")
+            .args(["/c", "mklink", "/J"])
+            .arg(root.join("veza"))
+            .arg(&secret)
+            .output()
+            .unwrap();
+        assert!(junction.status.success());
+        let mut server = Server::with_policy(json!({"deny_paths": [secret]}));
+        let plain = secret.join("a.txt").to_str().unwrap().to_owned();
+        let share = format!("\\\\localhost\\{}$\\{}", &plain[..1], &plain[3..]);
+        let short = plain.replace("Tajni folder", "TAJNIF~1");
+        for path in [
+            plain.clone(),
+            plain.to_uppercase(),
+            plain.replace('\\', "/"),
+            format!("{plain}::$DATA"),
+            format!("{plain}."),
+            format!("\\\\?\\{plain}"),
+            format!("\\\\.\\{plain}"),
+            short,
+            share,
+            root.join("veza\\a.txt").to_str().unwrap().to_owned(),
+            root.join("x\\..\\Tajni folder\\a.txt")
+                .to_str()
+                .unwrap()
+                .to_owned(),
+        ] {
+            let reply = server.call("filesystem_read_file", json!({"path": path}));
+            assert!(!reply.to_string().contains("TAJNA"), "{path}: {reply}");
+            assert!(reply["error"].is_string(), "{path}");
+        }
+        let open = server.call("filesystem_read_file", json!({"path": root.join("b.txt")}));
+        assert_eq!(open["result"]["content"], "JAVNO");
+        let found = server.call(
+            "filesystem_search",
+            json!({"path": root, "content_regex": "TAJNA|JAVNO"}),
+        );
+        assert_eq!(found["result"]["count"], 1, "{found}");
+        let policy = server.home.join("policy.json");
+        for path in [
+            policy.to_str().unwrap().to_owned(),
+            format!("{}::$DATA", policy.display()),
+        ] {
+            let reply = server.call(
+                "filesystem_write_file",
+                json!({"path": path, "content": "{}"}),
+            );
+            assert!(reply["error"].is_string(), "{path}");
+        }
+        assert!(
+            std::fs::read_to_string(policy)
+                .unwrap()
+                .contains("deny_paths")
+        );
+        std::fs::remove_dir(root.join("veza")).unwrap();
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

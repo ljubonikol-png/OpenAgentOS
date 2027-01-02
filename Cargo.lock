@@ -902,11 +902,12 @@ dependencies = [
 
 [[package]]
 name = "openagent-mcp-stdio"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "openagent-tool-api",
  "openagent-tool-host",
+ "serde",
  "serde_json",
  "tokio",
  "winresource",

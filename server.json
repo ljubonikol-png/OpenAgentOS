@@ -7,13 +7,13 @@
     "url": "https://github.com/ljubonikol-png/OpenAgentOS",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-0.2.0-win-x64.mcpb",
-      "version": "0.2.0",
-      "fileSha256": "88557c7a3a9744a1f4da1bd0c9c6a819e6ff9e97c0c82d617eadc2311e9488d3",
+      "identifier": "https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-0.3.0-win-x64.mcpb",
+      "version": "0.3.0",
+      "fileSha256": "ac5b5c91c942ad2af6064d71f7a107a8bc34ee938ab996c5b3888da58a4dd431",
       "transport": {
         "type": "stdio"
       }

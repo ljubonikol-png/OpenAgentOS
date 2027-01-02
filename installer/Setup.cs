@@ -11,9 +11,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("OpenAgent MCP")]
 [assembly: AssemblyCompany("ljubonikol-png")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 ljubonikol-png")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
-[assembly: AssemblyInformationalVersion("0.2.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyInformationalVersion("0.3.0")]
 
 class Setup {
     static string[] Files = { "openagent-mcp.exe", "pokreni-http.ps1", "MCP_MANUAL_EN.md", "MCP_MANUAL_SR.md" };
@@ -54,7 +54,7 @@ class Setup {
         if (!noconfig) {
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key)) {
                 k.SetValue("DisplayName", "OpenAgent MCP");
-                k.SetValue("DisplayVersion", "0.2.0");
+                k.SetValue("DisplayVersion", "0.3.0");
                 k.SetValue("InstallLocation", dir);
                 k.SetValue("UninstallString", "\"" + un + "\" /uninstall /dir=\"" + dir + "\"");
             }

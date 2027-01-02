@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "openagent-mcp",
   "display_name": "OpenAgent MCP",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Control a Windows PC: PowerShell, background jobs, files, search, processes and desktop.",
-  "long_description": "Local MCP server for Windows. It acts with the rights of your Windows account and relies on the AI client to ask for approval, so keep approvals on.",
+  "long_description": "Local MCP server for Windows. It acts with the rights of your Windows account and relies on the AI client to ask for approval, so keep approvals on. Folders and tools can be blocked in policy.json, and each call is logged locally.",
   "author": {
     "name": "ljubonikol-png",
     "url": "https://github.com/ljubonikol-png"

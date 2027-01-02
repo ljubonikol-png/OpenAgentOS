@@ -1,4 +1,4 @@
-﻿# OpenAgent MCP 0.2.0 - Korisničko uputstvo
+﻿# OpenAgent MCP 0.3.0 - Korisničko uputstvo
 
 ## 1. Šta je
 Lokalni MCP server za Windows. AI klijentu omogućava da pokreće PowerShell, čita, piše, menja, pretražuje i lista fajlove, pokreće poslove u pozadini, upravlja procesima, prozorima, mišem, tastaturom i clipboardom, pravi snimke ekrana i otvara Chrome.
@@ -7,12 +7,12 @@ Lokalni MCP server za Windows. AI klijentu omogućava da pokreće PowerShell, č
 Windows 10 ili 11 (64-bit), Windows PowerShell 5.1 i MCP klijent. Google Chrome je potreban samo za chrome_open.
 
 ## 3. Instalacija
-1. Pokreni `OpenAgentMCP-Setup-0.2.0.exe`. Administratorska prava nisu potrebna. Fajl nije digitalno potpisan, pa SmartScreen može da upozori.
+1. Pokreni `OpenAgentMCP-Setup-0.3.0.exe`. Administratorska prava nisu potrebna. Fajl nije digitalno potpisan, pa SmartScreen može da upozori.
 2. Fajlovi idu u `%LOCALAPPDATA%\Programs\OpenAgentMCP`.
 3. Ako postoje podešavanja za Claude Desktop, instaler pita da li da doda server. Stara podešavanja čuva kao rezervnu kopiju.
 4. Potpuno ugasi AI klijenta i pokreni ga ponovo.
 
-Za Codex (CLI, IDE i aplikaciju) pokreni `OpenAgentMCP-Codex-Setup-0.2.0.exe`. On sam upisuje server u `%USERPROFILE%\.codex\config.toml` (ili `%CODEX_HOME%`) i čuva rezervnu kopiju.
+Za Codex (CLI, IDE i aplikaciju) pokreni `OpenAgentMCP-Codex-Setup-0.3.0.exe`. On sam upisuje server u `%USERPROFILE%\.codex\config.toml` (ili `%CODEX_HOME%`) i čuva rezervnu kopiju.
 
 Opcije: `/quiet`, `/noconfig`, `/dir=C:\putanja`, `/uninstall`.
 
@@ -61,7 +61,36 @@ Tasteri (SendKeys sintaksa): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `
 - Komande ne mogu da čitaju unos sa tastature (stdin je prazan), a `process_start` ne vraća izlaz programa.
 
 ## 7. Bezbednost
-Server ne primenjuje OpenAgentOS policy engine. Odobravanje radi tvoj AI klijent. Ostavi odobravanje uključeno za PowerShell, pisanje fajlova, desktop i procese. Web stranica ili dokument mogu sadržati uputstva kojima neko pokušava da prevari AI. Token nikome ne šalji. Snimci ekrana ostaju u `%LOCALAPPDATA%\OpenAgentOS\screenshots`; povremeno ih obriši.
+### Pravila
+Napravi `%LOCALAPPDATA%\OpenAgentOS\mcp\policy.json`. Nijedno polje nije obavezno:
+
+```json
+{
+  "deny_paths": ["C:\\Users\\USER\\Documents\\Private"],
+  "deny_tools": ["process_terminate"],
+  "read_only": false,
+  "audit_log": true
+}
+```
+
+| Polje | Dejstvo |
+|---|---|
+| `deny_paths` | Alati za fajlove ne mogu da otvore ove foldere, ni preko linkova ili drugačije napisane putanje |
+| `allow_paths` | Alati za fajlove mogu da otvore samo ove foldere |
+| `deny_tools` | Navedeni alati su sakriveni i blokirani |
+| `read_only` | Ostaju samo alati koji ništa ne menjaju |
+| `audit_log` | `false` isključuje zapis |
+
+- Pravila se čitaju kad se server pokrene. Posle izmene ponovo pokreni AI klijenta.
+- Proveri ih komandom `openagent-mcp.exe --check-policy`. Ako fajl ima grešku, server blokira svaki poziv.
+- **Pravila za foldere ograničavaju samo alate za fajlove.** PowerShell, pokrenuti programi i desktop i dalje mogu do svakog fajla tvog naloga, uključujući `policy.json`. Da folder zaista zatvoriš, u `deny_tools` dodaj i `windows_powershell_execute`, `windows_powershell_job`, `process_start` i `windows_desktop`, ili uključi `read_only`.
+- Uz `deny_paths`, mrežni folderi su blokirani ako nisu navedeni u `allow_paths`.
+
+### Zapis
+Svaki poziv se upisuje u `%LOCALAPPDATA%\OpenAgentOS\mcp\audit-GGGG-MM.jsonl`: vreme (UTC), alat, argumenti, ishod i trajanje. Umesto sadržaja fajlova i otkucanog teksta upisuje se samo dužina. PowerShell komande se upisuju cele, pa i lozinke u njima završavaju u zapisu. Zapis ostaje na tvom računaru i ne briše se sam. Claude iz Microsoft Store-a može držati ovaj folder pod `%LOCALAPPDATA%\Packages`.
+
+### Odobravanje
+Pravila ne zamenjuju odobravanje. Odobravanje radi tvoj AI klijent. Ostavi odobravanje uključeno za PowerShell, pisanje fajlova, desktop i procese. Web stranica ili dokument mogu sadržati uputstva kojima neko pokušava da prevari AI. Token nikome ne šalji. Snimci ekrana ostaju u `%LOCALAPPDATA%\OpenAgentOS\screenshots`; povremeno ih obriši.
 
 ## 8. Rešavanje problema
 - Alati se ne pojavljuju: potpuno ugasi klijenta (i iz sistemske trake) i proveri putanju u podešavanjima. Claude iz Microsoft Store-a može čuvati podešavanja na drugom mestu: Settings > Developer > Edit Config.

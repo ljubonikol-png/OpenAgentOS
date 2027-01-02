@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Status:** releases up to 0.2.0 are not code-signed. The project is preparing an application to SignPath Foundation. Once it is accepted, this applies to signed releases:
+**Status:** releases are not code-signed yet. The project is preparing an application to SignPath Foundation. Once it is accepted, this applies to signed releases:
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 

@@ -8,12 +8,12 @@ One native executable written in Rust. No Python or Node.js needed.
 
 | Client | Installer |
 |---|---|
-| Claude Desktop | [OpenAgentMCP-Setup-0.2.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-Setup-0.2.0.exe) |
-| Codex | [OpenAgentMCP-Codex-Setup-0.2.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-Codex-Setup-0.2.0.exe) |
+| Claude Desktop | [OpenAgentMCP-Setup-0.3.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-Setup-0.3.0.exe) |
+| Codex | [OpenAgentMCP-Codex-Setup-0.3.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-Codex-Setup-0.3.0.exe) |
 
-Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/SHA256SUMS.txt)
+Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/SHA256SUMS.txt)
 
-MCP Registry: `io.github.ljubonikol-png/openagent-mcp` · [MCPB package](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-0.2.0-win-x64.mcpb)
+MCP Registry: `io.github.ljubonikol-png/openagent-mcp` · [MCPB package](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-0.3.0-win-x64.mcpb)
 
 Manuals: [English](docs/MCP_MANUAL_EN.md) · [Srpski](docs/MCP_MANUAL_SR.md)
 
@@ -52,15 +52,17 @@ The server uses stdio. It can also listen on `127.0.0.1` over HTTP with a bearer
 
 ## Security
 
-- The server acts with the rights of your Windows account. It does not restrict folders or commands itself.
+- The server acts with the rights of your Windows account.
+- You can block folders and tools, or allow only reading, in `policy.json`. Folder rules limit the file tools; PowerShell, started programs and the desktop must be blocked separately. See [Security in the manual](docs/MCP_MANUAL_EN.md#7-security).
+- Each call is written to a local log that you can turn off.
 - Approval is done by your AI client. Keep it on for PowerShell, file writes, processes and the desktop.
 - Web pages and documents can contain text meant to trick the AI. Check what it is about to do.
 - No independent security review has been done yet.
-- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/openagent-mcp-0.2.0.cdx.json).
+- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/openagent-mcp-0.3.0.cdx.json).
 
 ## Code signing policy
 
-Releases up to 0.2.0 are not code-signed. The project is preparing an application to SignPath Foundation. See the [code signing policy](CODE_SIGNING_POLICY.md).
+Releases are not code-signed yet. The project is preparing an application to SignPath Foundation. See the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Privacy
 

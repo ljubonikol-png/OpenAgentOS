@@ -1,4 +1,4 @@
-﻿# OpenAgent MCP 0.2.0 - User Manual
+﻿# OpenAgent MCP 0.3.0 - User Manual
 
 ## 1. What it is
 A local MCP server for Windows. It lets an AI client run PowerShell, read, edit, search, write and list files, run background jobs, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
@@ -7,12 +7,12 @@ A local MCP server for Windows. It lets an AI client run PowerShell, read, edit,
 Windows 10 or 11 (64-bit), Windows PowerShell 5.1, an MCP client. Google Chrome only for chrome_open.
 
 ## 3. Installation
-1. Run `OpenAgentMCP-Setup-0.2.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
+1. Run `OpenAgentMCP-Setup-0.3.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
 2. The files go to `%LOCALAPPDATA%\Programs\OpenAgentMCP`.
 3. If Claude Desktop settings exist, you are asked whether to add the server. A backup of the settings is kept.
 4. Fully quit the AI client and start it again.
 
-For Codex (CLI, IDE and app) run `OpenAgentMCP-Codex-Setup-0.2.0.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
+For Codex (CLI, IDE and app) run `OpenAgentMCP-Codex-Setup-0.3.0.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
 
 Options: `/quiet`, `/noconfig`, `/dir=C:\path`, `/uninstall`.
 
@@ -61,7 +61,36 @@ Keys (SendKeys syntax): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `{ESC}
 - Commands cannot read keyboard input (stdin is empty), and `process_start` does not return program output.
 
 ## 7. Security
-The server does not apply the OpenAgentOS policy engine. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\OpenAgentOS\screenshots`; delete them from time to time.
+### Rules
+Create `%LOCALAPPDATA%\OpenAgentOS\mcp\policy.json`. Every field is optional:
+
+```json
+{
+  "deny_paths": ["C:\\Users\\USER\\Documents\\Private"],
+  "deny_tools": ["process_terminate"],
+  "read_only": false,
+  "audit_log": true
+}
+```
+
+| Field | Effect |
+|---|---|
+| `deny_paths` | File tools cannot open these folders, also through links or other spellings of the path |
+| `allow_paths` | File tools can open only these folders |
+| `deny_tools` | The listed tools are hidden and blocked |
+| `read_only` | Only tools that change nothing stay available |
+| `audit_log` | `false` turns the log off |
+
+- Rules are read when the server starts. Restart the AI client after a change.
+- Check them with `openagent-mcp.exe --check-policy`. If the file has an error, the server blocks every call.
+- **Folder rules limit file tools only.** PowerShell, started programs and the desktop can still reach every file of your account, including `policy.json`. To really close a folder, also add `windows_powershell_execute`, `windows_powershell_job`, `process_start` and `windows_desktop` to `deny_tools`, or set `read_only`.
+- With `deny_paths`, network folders are blocked unless they are listed in `allow_paths`.
+
+### Log
+Each call is written to `%LOCALAPPDATA%\OpenAgentOS\mcp\audit-YYYY-MM.jsonl`: time (UTC), tool, arguments, outcome and duration. File contents and typed text are replaced by their length. PowerShell commands are written out, so passwords inside them end up in the log. The log stays on your computer and is not deleted automatically. Claude from the Microsoft Store may keep this folder under `%LOCALAPPDATA%\Packages`.
+
+### Approval
+The rules do not replace approval. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\OpenAgentOS\screenshots`; delete them from time to time.
 
 ## 8. Troubleshooting
 - Tools do not appear: quit the client completely (also from the tray) and check the path in its settings. The Microsoft Store version of Claude may keep settings elsewhere: use Settings > Developer > Edit Config.
