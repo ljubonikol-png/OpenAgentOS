@@ -1,0 +1,52 @@
+name: Release OpenAgent MCP
+
+on:
+  push:
+    tags: ["mcp-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: cargo test --locked -p openagent-mcp-stdio -p openagent-tool-host
+      - name: Build installers
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          .\installer\build.ps1
+      - name: Build MCPB package
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^mcp-v', ''
+          $manifest = Get-Content mcpb\manifest.json -Raw | ConvertFrom-Json
+          if ($manifest.version -ne $version) { throw "mcpb/manifest.json has version $($manifest.version)" }
+          New-Item -ItemType Directory -Force bundle\server | Out-Null
+          Copy-Item target\release\openagent-mcp-stdio.exe bundle\server\openagent-mcp.exe
+          Copy-Item mcpb\manifest.json, LICENSE, THIRD-PARTY-LICENSES.txt bundle
+          Copy-Item 'apps\desktop\src-tauri\icons\128x128@2x.png' bundle\icon.png
+          npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle "dist\OpenAgentMCP-$version-win-x64.mcpb"
+          if ($LASTEXITCODE -ne 0) { throw 'mcpb failed' }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^mcp-v', ''
+          $files = "dist\OpenAgentMCP-Setup-$version.exe", "dist\OpenAgentMCP-Codex-Setup-$version.exe", "dist\OpenAgentMCP-$version-win-x64.mcpb"
+          $sums = Get-FileHash $files | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) }
+          $sums | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+          $notes = @'
+          - **OpenAgentMCP-Setup**: server, and optionally Claude Desktop
+          - **OpenAgentMCP-Codex-Setup**: server and Codex
+          - **.mcpb**: package for MCP clients that support it
+
+          The installers are not code-signed, so Windows SmartScreen may warn you. Compare the file with SHA256SUMS.txt. Folder rules in policy.json limit the file tools only; see Security in `docs/MCP_MANUAL_EN.md`. No independent security review has been done yet.
+          '@
+          $notes | Set-Content -Encoding ascii notes.md
+          gh release create $env:GITHUB_REF_NAME $files dist\SHA256SUMS.txt --title "OpenAgent MCP $version" --notes-file notes.md --verify-tag --draft
+          if ($LASTEXITCODE -ne 0) { throw 'release failed' }
