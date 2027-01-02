@@ -10,3 +10,6 @@ openagent-tool-api = { path = "../tool-api" }
 openagent-tool-host = { path = "../tool-host" }
 serde_json.workspace = true
 tokio = { workspace = true, features = ["io-std", "net"] }
+
+[build-dependencies]
+winresource = "0.1"

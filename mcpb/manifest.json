@@ -1,0 +1,92 @@
+{
+  "manifest_version": "0.3",
+  "name": "openagent-mcp",
+  "display_name": "OpenAgent MCP",
+  "version": "0.2.0",
+  "description": "Control a Windows PC: PowerShell, background jobs, files, search, processes and desktop.",
+  "long_description": "Local MCP server for Windows. It acts with the rights of your Windows account and relies on the AI client to ask for approval, so keep approvals on.",
+  "author": {
+    "name": "ljubonikol-png",
+    "url": "https://github.com/ljubonikol-png"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ljubonikol-png/OpenAgentOS.git"
+  },
+  "homepage": "https://github.com/ljubonikol-png/OpenAgentOS",
+  "documentation": "https://github.com/ljubonikol-png/OpenAgentOS/blob/main/docs/MCP_MANUAL_EN.md",
+  "support": "https://github.com/ljubonikol-png/OpenAgentOS/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": [
+    "windows",
+    "powershell",
+    "desktop",
+    "automation",
+    "files"
+  ],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/openagent-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/openagent-mcp.exe",
+      "args": [],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "windows_powershell_execute",
+      "description": "Runs a command and returns its output and exit code"
+    },
+    {
+      "name": "windows_powershell_job",
+      "description": "Runs dev servers and builds in the background"
+    },
+    {
+      "name": "filesystem_read_file",
+      "description": "Reads a text file, or a range of its lines"
+    },
+    {
+      "name": "filesystem_write_file",
+      "description": "Creates or overwrites a text file"
+    },
+    {
+      "name": "filesystem_edit_file",
+      "description": "Replaces an exact piece of text in a file"
+    },
+    {
+      "name": "filesystem_list_directory",
+      "description": "Lists a folder"
+    },
+    {
+      "name": "filesystem_search",
+      "description": "Finds files by name or content and respects .gitignore"
+    },
+    {
+      "name": "process_list",
+      "description": "Lists running processes"
+    },
+    {
+      "name": "process_start",
+      "description": "Starts a program"
+    },
+    {
+      "name": "process_terminate",
+      "description": "Stops a process and its children"
+    },
+    {
+      "name": "windows_desktop",
+      "description": "Windows, UI elements, mouse, keyboard, clipboard and screenshots"
+    },
+    {
+      "name": "chrome_open",
+      "description": "Opens Google Chrome, optionally at a URL"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  }
+}

@@ -55,6 +55,14 @@ The server uses stdio. It can also listen on `127.0.0.1` over HTTP with a bearer
 - Web pages and documents can contain text meant to trick the AI. Check what it is about to do.
 - No independent security review has been done yet.
 
+## Code signing policy
+
+Releases up to 0.2.0 are not code-signed. The project is preparing an application to SignPath Foundation. See the [code signing policy](CODE_SIGNING_POLICY.md).
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Tool results go to the AI client you connect, and that client's privacy policy applies to them.
+
 ## Build from source
 
 Needs Rust and Windows.
@@ -73,4 +81,4 @@ This repository also contains OpenAgent OS, a model-independent agent for Window
 
 ## License
 
-[MIT](LICENSE). Third-party dependencies keep their own licenses.
+[MIT](LICENSE). Third-party libraries keep their own licenses: [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).

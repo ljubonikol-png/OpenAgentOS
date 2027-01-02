@@ -7,6 +7,14 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
+[assembly: AssemblyTitle("OpenAgent MCP Setup")]
+[assembly: AssemblyProduct("OpenAgent MCP")]
+[assembly: AssemblyCompany("ljubonikol-png")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 ljubonikol-png")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyInformationalVersion("0.2.0")]
+
 class Setup {
     static string[] Files = { "openagent-mcp.exe", "pokreni-http.ps1", "MCP_MANUAL_EN.md", "MCP_MANUAL_SR.md" };
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenAgentMCP";
