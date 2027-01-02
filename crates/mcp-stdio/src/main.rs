@@ -125,11 +125,7 @@ async fn handle(
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     let mut registry = ToolRegistry::default();
-    #[cfg(windows)]
     openagent_tool_host::register_all_windows_tools(&mut registry).expect("registracija alata");
-    #[cfg(not(windows))]
-    openagent_tool_host::process_tools::register_process_tools(&mut registry)
-        .expect("registracija alata");
 
     let names: Vec<String> = registry
         .descriptors()

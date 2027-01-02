@@ -55,25 +55,59 @@ mod tests {
     }
 }
 
-#[cfg(windows)]
 pub mod desktop_ui;
 pub mod exec;
 pub mod file_tools;
-#[cfg(windows)]
 pub mod job_tools;
-#[cfg(windows)]
 pub mod windows_tools;
 
 pub mod process_tools;
 
+/// Van Windowsa alat ostaje vidljiv u spisku, ali poziv vraca jasnu gresku.
+#[cfg(not(windows))]
+struct WindowsOnly<T>(T);
+
+#[cfg(not(windows))]
+#[async_trait::async_trait]
+impl<T: ComputerTool> ComputerTool for WindowsOnly<T> {
+    fn descriptor(&self) -> ToolDescriptor {
+        self.0.descriptor()
+    }
+    async fn execute(
+        &self,
+        _input: serde_json::Value,
+        _context: openagent_tool_api::ToolContext,
+    ) -> openagent_tool_api::ToolOutcome {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis();
+        openagent_tool_api::ToolOutcome {
+            kind: openagent_tool_api::ToolOutcomeKind::Unavailable,
+            output: serde_json::json!({}),
+            error: Some("This tool is only available on Windows".into()),
+            started_unix_ms: now,
+            finished_unix_ms: now,
+        }
+    }
+}
+
 #[cfg(windows)]
+fn windows_only<T: ComputerTool + 'static>(tool: T) -> Arc<dyn ComputerTool> {
+    Arc::new(tool)
+}
+#[cfg(not(windows))]
+fn windows_only<T: ComputerTool + 'static>(tool: T) -> Arc<dyn ComputerTool> {
+    Arc::new(WindowsOnly(tool))
+}
+
 pub fn register_all_windows_tools(registry: &mut ToolRegistry) -> Result<(), RegistryError> {
     windows_tools::register_windows_core_tools(registry)?;
     registry.register(Arc::new(file_tools::FileEditTool))?;
     registry.register(Arc::new(file_tools::FileSearchTool))?;
-    registry.register(Arc::new(job_tools::PowerShellJobTool::default()))?;
-    registry.register(Arc::new(desktop_ui::DesktopUiTool))?;
-    registry.register(Arc::new(desktop_ui::ChromeTool))?;
+    registry.register(windows_only(job_tools::PowerShellJobTool::default()))?;
+    registry.register(windows_only(desktop_ui::DesktopUiTool))?;
+    registry.register(windows_only(desktop_ui::ChromeTool))?;
     process_tools::register_process_tools(registry)?;
     Ok(())
 }

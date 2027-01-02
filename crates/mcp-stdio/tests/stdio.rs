@@ -75,8 +75,11 @@ fn negotiates_protocol_version() {
 fn every_tool_has_title_and_object_schema() {
     let reply = Server::start().request("tools/list", json!({}));
     let tools = reply["result"]["tools"].as_array().unwrap();
-    assert!(!tools.is_empty());
+    assert_eq!(tools.len(), 12);
     for tool in tools {
+        for (name, field) in tool["inputSchema"]["properties"].as_object().unwrap() {
+            assert!(field["description"].is_string(), "{}: {name}", tool["name"]);
+        }
         assert!(!tool["annotations"]["title"].as_str().unwrap().is_empty());
         assert_eq!(tool["inputSchema"]["type"], "object");
         assert!(!tool["name"].as_str().unwrap().contains('.'));
@@ -87,7 +90,8 @@ fn every_tool_has_title_and_object_schema() {
 fn policy_hides_and_blocks_tools_and_writes_audit_log() {
     let mut server = Server::with_policy(json!({"deny_tools": ["process_terminate"]}));
     let listed = server.request("tools/list", json!({})).to_string();
-    assert!(!listed.contains("process_terminate") && listed.contains("process_list"));
+    let has = |name: &str| listed.contains(&format!("\"name\":\"{name}\""));
+    assert!(!has("process_terminate") && has("process_list"));
     let blocked = server.call("process_terminate", json!({"pid": 4_000_000_000_u32}));
     assert!(
         blocked["error"]
@@ -122,6 +126,21 @@ fn broken_policy_blocks_calls_with_an_explanation() {
             .unwrap()
             .contains("policy.json is not valid")
     );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn windows_tools_explain_themselves_elsewhere() {
+    let mut server = Server::start();
+    for (tool, arguments) in [
+        ("windows_powershell_execute", json!({"command": "1"})),
+        ("windows_powershell_job", json!({"action": "list"})),
+        ("windows_desktop", json!({"action": "windows"})),
+        ("chrome_open", json!({})),
+    ] {
+        let reply = server.call(tool, arguments);
+        assert_eq!(reply["error"], "This tool is only available on Windows");
+    }
 }
 
 #[cfg(windows)]

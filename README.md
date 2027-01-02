@@ -25,7 +25,7 @@ Manuals: [English](docs/MCP_MANUAL_EN.md) · [Srpski](docs/MCP_MANUAL_SR.md)
 2. The Claude Desktop installer asks before it adds the server. The Codex installer adds it to `config.toml`. Both keep a backup of the file they change.
 3. Quit the AI client completely and start it again.
 
-Requires 64-bit Windows 10 or 11.
+Requires 64-bit Windows 10 or 11. On other systems the server starts and lists its tools, which directories use for inspection, but the PowerShell, process list, desktop and Chrome tools only return an error there.
 
 For other clients, install with either file and add:
 

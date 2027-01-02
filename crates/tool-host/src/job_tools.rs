@@ -137,13 +137,13 @@ impl ComputerTool for PowerShellJobTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "windows.powershell.job".into(),
-            description: "Run a long PowerShell command in the background (dev servers, builds, watchers). start returns job_id. read returns output produced since the last read and waits up to wait_ms for new output; once a job has finished, read returns its exit_code and forgets it. stop kills the whole process tree. Jobs end when this server exits. At most the latest 1 MB of unread output per stream is kept.".into(),
+            description: "Run a long PowerShell command in the background (dev servers, builds, watchers). start returns job_id. read returns output produced since the last read and waits up to wait_ms for new output; once a job has finished, read returns its exit_code and forgets it. stop kills the whole process tree. Jobs end when this server exits. At most the latest 1 MB of unread output per stream is kept. list shows all jobs. For a short command use windows_powershell_execute.".into(),
             input_schema: json!({"type":"object","properties":{
-                "action":{"type":"string","enum":["start","read","stop","list"]},
+                "action":{"type":"string","enum":["start","read","stop","list"],"description":"start needs command; read and stop need job_id; list needs nothing else"},
                 "command":{"type":"string","description":"PowerShell source code, for start"},
-                "working_directory":{"type":"string"},
-                "job_id":{"type":"integer","minimum":1},
-                "wait_ms":{"type":"integer","minimum":0,"maximum":50000}
+                "working_directory":{"type":"string","description":"Existing directory to run in, for start"},
+                "job_id":{"type":"integer","minimum":1,"description":"Number returned by start, for read and stop"},
+                "wait_ms":{"type":"integer","minimum":0,"maximum":50000,"description":"For read: how long to wait for new output; default 0"}
             },"required":["action"],"additionalProperties":false}),
             risk: RiskClass::Privileged,
             capabilities: vec!["shell".into(), "process_execution".into()],

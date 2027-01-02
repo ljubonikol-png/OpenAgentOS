@@ -63,10 +63,12 @@ impl ComputerTool for FileEditTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "filesystem.edit_file".into(),
-            description: "Replace an exact piece of text in a UTF-8 file without rewriting the rest. old_text must occur exactly once unless replace_all is true. Windows line endings are preserved.".into(),
+            description: "Replace an exact piece of text in a UTF-8 file without rewriting the rest. old_text must occur exactly once unless replace_all is true. Windows line endings are preserved. Returns the number of replacements; if the text is missing or ambiguous the file stays unchanged and an error is returned. To create a file or replace all of it use filesystem_write_file.".into(),
             input_schema: json!({"type":"object","properties":{
-                "path":{"type":"string"},"old_text":{"type":"string"},"new_text":{"type":"string"},
-                "replace_all":{"type":"boolean"}
+                "path":{"type":"string","description":"Existing file to change; an absolute path is safest"},
+                "old_text":{"type":"string","description":"Exact text to find, including indentation"},
+                "new_text":{"type":"string","description":"Text to put in its place; empty deletes old_text"},
+                "replace_all":{"type":"boolean","description":"Replace every occurrence; default false"}
             },"required":["path","old_text","new_text"],"additionalProperties":false}),
             risk: RiskClass::ReversibleWrite,
             capabilities: vec!["filesystem.write".into()],
@@ -178,12 +180,14 @@ impl ComputerTool for FileSearchTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "filesystem.search".into(),
-            description: "Search a directory tree by file name (name_glob, e.g. *.rs or src/**/*.ts) and/or by line content (content_regex). Hidden files and files excluded by .gitignore are skipped unless include_ignored is true. Binary files and files over 10 MB are not searched by content; skipped counts them.".into(),
+            description: "Search a directory tree by file name (name_glob, e.g. *.rs or src/**/*.ts) and/or by line content (content_regex). Hidden files and files excluded by .gitignore are skipped unless include_ignored is true. Binary files and files over 10 MB are not searched by content; skipped counts them. With content_regex the results are matching lines with path, line number and text; without it they are paths with size. truncated is true when max_results or the 50 second limit was reached. To list a single directory use filesystem_list_directory.".into(),
             input_schema: json!({"type":"object","properties":{
-                "path":{"type":"string"},"name_glob":{"type":"string"},"content_regex":{"type":"string"},
+                "path":{"type":"string","description":"Directory to search, subdirectories included"},
+                "name_glob":{"type":"string","description":"Glob for the file name or relative path, ignoring case"},
+                "content_regex":{"type":"string","description":"Rust-style regular expression matched against each line"},
                 "ignore_case":{"type":"boolean","description":"Applies to content_regex"},
-                "include_ignored":{"type":"boolean"},
-                "max_results":{"type":"integer","minimum":1,"maximum":5000}
+                "include_ignored":{"type":"boolean","description":"Also search hidden files and files excluded by .gitignore; default false"},
+                "max_results":{"type":"integer","minimum":1,"maximum":5000,"description":"Stop after this many results; default 200"}
             },"required":["path"],"additionalProperties":false}),
             risk: RiskClass::ReadOnly,
             capabilities: vec!["filesystem.read".into()],

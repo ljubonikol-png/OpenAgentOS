@@ -27,8 +27,8 @@ impl ComputerTool for ProcessListTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name:"process.list".into(),
-            description:"Enumerate running Windows processes, returning process ID, name, and executable path when available.".into(),
-            input_schema:json!({"type":"object","properties":{"name_filter":{"type":"string"},"limit":{"type":"integer","minimum":1,"maximum":2000}},"additionalProperties":false}),
+            description:"List running Windows processes with Id, ProcessName and, when Windows allows it, the executable Path. Use it to find a PID for process_terminate or to check whether a program runs.".into(),
+            input_schema:json!({"type":"object","properties":{"name_filter":{"type":"string","description":"Keep only names that contain this text, ignoring case, e.g. chrome (names have no .exe)"},"limit":{"type":"integer","minimum":1,"maximum":2000,"description":"Maximum number of processes to return, after name_filter; default 300"}},"additionalProperties":false}),
             risk:RiskClass::ReadOnly, capabilities:vec!["process.enumeration".into()], timeout_ms:Some(30_000)
         }
     }
@@ -45,9 +45,9 @@ impl ComputerTool for ProcessListTool {
                 .and_then(Value::as_u64)
                 .unwrap_or(300)
                 .clamp(1, 2000);
-            let script = "$p=Get-Process | Select-Object -First $env:OA_LIMIT Id,ProcessName,Path; $p | ConvertTo-Json -Compress";
+            let script =
+                "$p=Get-Process | Select-Object Id,ProcessName,Path; $p | ConvertTo-Json -Compress";
             let mut cmd = crate::windows_tools::powershell(script);
-            cmd.env("OA_LIMIT", limit.to_string());
             match crate::exec::run(&mut cmd, std::time::Duration::from_secs(30)).await {
                 Ok(out) if out.status.is_some_and(|s| s.success()) => {
                     let parsed: Value =
@@ -66,6 +66,7 @@ impl ComputerTool for ProcessListTool {
                                 .is_some_and(|n| n.to_lowercase().contains(&filter.to_lowercase()))
                         });
                     }
+                    rows.truncate(limit as usize);
                     result(
                         ToolOutcomeKind::Succeeded,
                         json!({"processes":rows,"count":rows.len()}),
@@ -106,8 +107,8 @@ impl ComputerTool for ProcessStartTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name:"process.start".into(),
-            description:"Start an executable directly without invoking a shell. Arguments are passed as separate argv values.".into(),
-            input_schema:json!({"type":"object","properties":{"program":{"type":"string"},"args":{"type":"array","items":{"type":"string"}},"working_directory":{"type":"string"}},"required":["program"],"additionalProperties":false}),
+            description:"Start a program without a shell and return its pid at once. It does not wait for the program and its output is discarded, so it suits GUI apps and detached programs. To get output use windows_powershell_execute; for a background command whose output you need later use windows_powershell_job.".into(),
+            input_schema:json!({"type":"object","properties":{"program":{"type":"string","description":"Executable name on PATH or full path, e.g. notepad.exe"},"args":{"type":"array","items":{"type":"string"},"description":"Arguments, one per item; no shell quoting or variable expansion"},"working_directory":{"type":"string","description":"Existing directory to start in; defaults to the directory of this server"}},"required":["program"],"additionalProperties":false}),
             risk:RiskClass::Privileged,capabilities:vec!["process.start".into()],timeout_ms:Some(30_000)
         }
     }
@@ -173,8 +174,8 @@ impl ComputerTool for ProcessTerminateTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name:"process.terminate".into(),
-            description:"Terminate a Windows process tree by PID. This is a destructive process action and requires user policy approval.".into(),
-            input_schema:json!({"type":"object","properties":{"pid":{"type":"integer","minimum":1}},"required":["pid"],"additionalProperties":false}),
+            description:"Force-kill a Windows process and all its child processes by PID. Unsaved work in them is lost and this cannot be undone. Get the PID from process_list right before the call, because Windows reuses PIDs. To let an app close normally use windows_desktop with action window and operation close; for a job from windows_powershell_job use its stop action.".into(),
+            input_schema:json!({"type":"object","properties":{"pid":{"type":"integer","minimum":1,"description":"Process ID from process_list or process_start"}},"required":["pid"],"additionalProperties":false}),
             risk:RiskClass::Destructive,capabilities:vec!["process.terminate".into()],timeout_ms:Some(30_000)
         }
     }
@@ -260,6 +261,7 @@ mod process_tests {
         );
     }
 }
+#[cfg(windows)]
 #[tokio::test]
 async fn process_list_reads_live_windows_process_table() {
     let tool = ProcessListTool;

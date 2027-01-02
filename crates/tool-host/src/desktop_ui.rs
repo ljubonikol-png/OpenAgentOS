@@ -74,12 +74,19 @@ impl ComputerTool for DesktopUiTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "windows.desktop".into(),
-            description: "Inspect and interact with Windows UI Automation elements, windows, mouse, keyboard, clipboard and screenshots. Element indices are from the latest tree and may change. mouse operation: move, left, right, middle, double, down, up (drag = down then up), scroll (value = delta, 120 per notch). keys uses .NET SendKeys syntax (^s, %{F4}, {ENTER}). element operation: focus, invoke, set_value. window operation: focus, close, minimize, maximize, restore.".into(),
+            description: "See and control the Windows desktop through UI Automation, mouse, keyboard, clipboard and screenshots. Usual order: windows lists open windows with their hwnd, tree lists the elements of one window with their index, element acts on one of them. Prefer element over mouse and keys, which act on whatever is on top or focused and take over the real cursor. screenshot returns an image of all monitors and saves a PNG under .deskruka in the user profile. Needs a signed-in, unlocked desktop session. Element indices are from the latest tree and may change. mouse operation: move, left, right, middle, double, down, up (drag = down then up), scroll (value = delta, 120 per notch). keys uses .NET SendKeys syntax (^s, %{F4}, {ENTER}). element operation: focus, invoke, set_value. window operation: focus, close, minimize, maximize, restore.".into(),
             input_schema: json!({"type":"object","properties":{
-                "action":{"type":"string","enum":["windows","tree","element","window","mouse","keys","clipboard_read","clipboard_write","screenshot"]},
-                "hwnd":{"type":"integer"},"index":{"type":"integer"},"offset":{"type":"integer"},"limit":{"type":"integer"},
-                "operation":{"type":"string"},"value":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"},
-                "keys":{"type":"string"},"text":{"type":"string"}
+                "action":{"type":"string","enum":["windows","tree","element","window","mouse","keys","clipboard_read","clipboard_write","screenshot"],"description":"tree and window need hwnd; element needs hwnd, index and operation; mouse needs x, y and operation; keys needs keys; clipboard_write needs text"},
+                "hwnd":{"type":"integer","description":"Window handle returned by windows"},
+                "index":{"type":"integer","description":"Element index returned by tree, for element"},
+                "offset":{"type":"integer","description":"First element to return, for tree; default 0"},
+                "limit":{"type":"integer","description":"Number of elements to return, for tree; default 100"},
+                "operation":{"type":"string","description":"What to do, for element, window and mouse; allowed values are in the tool description"},
+                "value":{"type":"string","description":"New text for set_value, or wheel delta for scroll"},
+                "x":{"type":"integer","description":"Screen x in physical pixels, for mouse"},
+                "y":{"type":"integer","description":"Screen y in physical pixels, for mouse"},
+                "keys":{"type":"string","description":"SendKeys string sent to the focused window"},
+                "text":{"type":"string","description":"Text for clipboard_write"}
             },"required":["action"]}),
             risk: RiskClass::Privileged, capabilities: vec!["windows_ui".into()], timeout_ms: Some(60_000),
         }
@@ -96,8 +103,8 @@ impl ComputerTool for ChromeTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "chrome.open".into(),
-            description: "Open Google Chrome, optionally at an HTTP or HTTPS URL. Use windows.desktop to inspect Chrome windows and interact with their accessible controls.".into(),
-            input_schema: json!({"type":"object","properties":{"url":{"type":"string"}}}),
+            description: "Open Google Chrome on the Windows desktop, optionally at an HTTP or HTTPS URL, and return at once without waiting for the page. It does not return page content; use windows_desktop to read or control the window. Fails if Chrome is not installed.".into(),
+            input_schema: json!({"type":"object","properties":{"url":{"type":"string","description":"HTTP or HTTPS address; leave out to just open Chrome"}}}),
             risk: RiskClass::Privileged, capabilities: vec!["chrome".into()], timeout_ms: Some(60_000),
         }
     }
@@ -113,6 +120,7 @@ impl ComputerTool for ChromeTool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     #[tokio::test]
     async fn enumerates_live_windows() {
         let result = execute_ui(

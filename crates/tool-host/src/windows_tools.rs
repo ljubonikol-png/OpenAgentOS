@@ -28,7 +28,7 @@ fn openagent_coreless_now_ms() -> u128 {
 }
 
 /// PowerShell 5.1 pise u OEM kodnoj strani, pa bi se nasa slova izgubila bez UTF-8 podesavanja.
-#[cfg(windows)]
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn powershell(source: &str) -> tokio::process::Command {
     let start = source.trim_start().to_lowercase();
     // Ove naredbe moraju biti prve u skripti, pa se ispred njih nista ne dodaje.
@@ -59,13 +59,13 @@ impl ComputerTool for PowerShellTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name: "windows.powershell.execute".into(),
-            description: "Execute a PowerShell command on the user's Windows computer and return stdout, stderr, and exit code. The command runs with the current user's Windows permissions.".into(),
+            description: "Run a PowerShell 5.1 command on the user's Windows computer, wait for it to finish, and return stdout, stderr and exit_code. It runs with the current user's permissions and can change anything that user can, so prefer the filesystem_* and process_* tools when one fits. Every call starts a new session: variables and the current directory do not carry over, and interactive prompts do not work. On timeout the whole process tree is killed and the output so far is returned. For dev servers, watchers or anything longer than about a minute use windows_powershell_job.".into(),
             input_schema: json!({
                 "type":"object",
                 "properties":{
                     "command":{"type":"string","description":"PowerShell source code to execute"},
-                    "working_directory":{"type":"string","description":"Optional existing working directory"},
-                    "timeout_ms":{"type":"integer","minimum":100,"maximum":86400000}
+                    "working_directory":{"type":"string","description":"Existing directory to run in; defaults to the directory of this server"},
+                    "timeout_ms":{"type":"integer","minimum":100,"maximum":86400000,"description":"Milliseconds before the command is killed; default 120000. The MCP client may give up earlier"}
                 },
                 "required":["command"],
                 "additionalProperties":false
@@ -168,8 +168,8 @@ impl ComputerTool for FileReadTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name:"filesystem.read_file".into(),
-            description:"Read a UTF-8 text file from the local computer. For large files use offset (first line, from 1) and limit (number of lines). Binary files should use a dedicated inspection tool.".into(),
-            input_schema:json!({"type":"object","properties":{"path":{"type":"string"},"offset":{"type":"integer","minimum":1},"limit":{"type":"integer","minimum":1}},"required":["path"],"additionalProperties":false}),
+            description:"Read a UTF-8 text file and return its content and size in bytes. For large files pass offset and limit to read a range of lines; the reply then also has total_lines. Binary and non-UTF-8 files return an error. To find a file or a line first, use filesystem_search.".into(),
+            input_schema:json!({"type":"object","properties":{"path":{"type":"string","description":"File to read; an absolute path is safest"},"offset":{"type":"integer","minimum":1,"description":"First line to return, counted from 1"},"limit":{"type":"integer","minimum":1,"description":"Number of lines to return; default is to the end of the file"}},"required":["path"],"additionalProperties":false}),
             risk:RiskClass::ReadOnly, capabilities:vec!["filesystem.read".into()], timeout_ms:Some(30_000)
         }
     }
@@ -217,9 +217,9 @@ impl ComputerTool for FileListTool {
         ToolDescriptor {
             name: "filesystem.list_directory".into(),
             description:
-                "List files and directories at a local path, including names, types, and sizes."
+                "List the direct contents of one directory: name, full path, is_directory and size in bytes of each entry, hidden ones included. It does not go into subdirectories; use filesystem_search to walk a tree or match names."
                     .into(),
-            input_schema: json!({"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}),
+            input_schema: json!({"type":"object","properties":{"path":{"type":"string","description":"Directory to list; an absolute path is safest"}},"required":["path"],"additionalProperties":false}),
             risk: RiskClass::ReadOnly,
             capabilities: vec!["filesystem.read".into()],
             timeout_ms: Some(30_000),
@@ -279,8 +279,8 @@ impl ComputerTool for FileWriteTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name:"filesystem.write_file".into(),
-            description:"Create or overwrite a UTF-8 text file at the requested path. Parent directories must already exist.".into(),
-            input_schema:json!({"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"],"additionalProperties":false}),
+            description:"Create a UTF-8 text file, or replace the whole content of an existing one without a backup. The parent directory must already exist. Returns the path and the number of bytes written. To change only part of an existing file use filesystem_edit_file.".into(),
+            input_schema:json!({"type":"object","properties":{"path":{"type":"string","description":"File to create or overwrite; an absolute path is safest"},"content":{"type":"string","description":"Complete new content, written exactly as given"}},"required":["path","content"],"additionalProperties":false}),
             risk:RiskClass::ReversibleWrite,capabilities:vec!["filesystem.write".into()],timeout_ms:Some(30_000)
         }
     }
@@ -353,6 +353,7 @@ mod tests {
     }
 }
 
+#[cfg(windows)]
 #[tokio::test]
 async fn powershell_executes_and_returns_stdout_on_windows() {
     let tool = PowerShellTool;
