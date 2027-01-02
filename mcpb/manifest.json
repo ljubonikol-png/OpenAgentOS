@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "deskruka",
   "display_name": "DeskRuka",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Control a Windows PC: PowerShell, background jobs, files, search, processes and desktop.",
   "long_description": "Local MCP server for Windows. It acts with the rights of your Windows account and relies on the AI client to ask for approval, so keep approvals on. Folders and tools can be blocked in policy.json, and each call is logged locally.",
   "author": {

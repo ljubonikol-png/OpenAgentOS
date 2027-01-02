@@ -1,4 +1,4 @@
-﻿# DeskRuka 0.4.1 - Korisničko uputstvo
+﻿# DeskRuka 0.4.2 - Korisničko uputstvo
 
 ## 1. Šta je
 Lokalni MCP server za Windows. AI klijentu omogućava da pokreće PowerShell, čita, piše, menja, pretražuje i lista fajlove, pokreće poslove u pozadini, upravlja procesima, prozorima, mišem, tastaturom i clipboardom, pravi snimke ekrana i otvara Chrome.
@@ -7,12 +7,12 @@ Lokalni MCP server za Windows. AI klijentu omogućava da pokreće PowerShell, č
 Windows 10 ili 11 (64-bit), Windows PowerShell 5.1 i MCP klijent. Google Chrome je potreban samo za chrome_open.
 
 ## 3. Instalacija
-1. Pokreni `DeskRuka-Setup-0.4.1.exe`. Administratorska prava nisu potrebna. Fajl nije digitalno potpisan, pa SmartScreen može da upozori.
+1. Pokreni `DeskRuka-Setup-0.4.2.exe`. Administratorska prava nisu potrebna. Fajl nije digitalno potpisan, pa SmartScreen može da upozori.
 2. Fajlovi idu u `%LOCALAPPDATA%\Programs\DeskRuka`.
 3. Ako postoje podešavanja za Claude Desktop, instaler pita da li da doda server. Stara podešavanja čuva kao rezervnu kopiju.
 4. Potpuno ugasi AI klijenta i pokreni ga ponovo.
 
-Za Codex (CLI, IDE i aplikaciju) pokreni `DeskRuka-Codex-Setup-0.4.1.exe`. On sam upisuje server u `%USERPROFILE%\.codex\config.toml` (ili `%CODEX_HOME%`) i čuva rezervnu kopiju.
+Za Codex (CLI, IDE i aplikaciju) pokreni `DeskRuka-Codex-Setup-0.4.2.exe`. On sam upisuje server u `%USERPROFILE%\.codex\config.toml` (ili `%CODEX_HOME%`) i čuva rezervnu kopiju.
 
 Opcije: `/quiet`, `/noconfig`, `/dir=C:\putanja`, `/uninstall`.
 

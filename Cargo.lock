@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "deskruka"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "base64 0.22.1",
  "openagent-tool-api",

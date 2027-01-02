@@ -10,12 +10,12 @@ One native executable written in Rust. No Python or Node.js needed. "Ruka" is Se
 
 | Client | Installer |
 |---|---|
-| Claude Desktop | [DeskRuka-Setup-0.4.1.exe](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.1/DeskRuka-Setup-0.4.1.exe) |
-| Codex | [DeskRuka-Codex-Setup-0.4.1.exe](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.1/DeskRuka-Codex-Setup-0.4.1.exe) |
+| Claude Desktop | [DeskRuka-Setup-0.4.2.exe](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.2/DeskRuka-Setup-0.4.2.exe) |
+| Codex | [DeskRuka-Codex-Setup-0.4.2.exe](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.2/DeskRuka-Codex-Setup-0.4.2.exe) |
 
-Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.1/SHA256SUMS.txt)
+Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.2/SHA256SUMS.txt)
 
-MCP Registry: `io.github.ljubonikol-png/deskruka` · [MCPB package](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.1/DeskRuka-0.4.1-win-x64.mcpb)
+MCP Registry: `io.github.ljubonikol-png/deskruka` · [MCPB package](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.2/DeskRuka-0.4.2-win-x64.mcpb)
 
 Manuals: [English](docs/MCP_MANUAL_EN.md) · [Srpski](docs/MCP_MANUAL_SR.md)
 
@@ -60,7 +60,7 @@ The server uses stdio. It can also listen on `127.0.0.1` over HTTP with a bearer
 - Approval is done by your AI client. Keep it on for PowerShell, file writes, processes and the desktop.
 - Web pages and documents can contain text meant to trick the AI. Check what it is about to do.
 - No independent security review has been done yet.
-- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/deskruka-0.4.1.cdx.json).
+- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/deskruka-0.4.2.cdx.json).
 
 ## Code signing policy
 

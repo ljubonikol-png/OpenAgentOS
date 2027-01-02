@@ -1,4 +1,4 @@
-﻿# DeskRuka 0.4.1 - User Manual
+﻿# DeskRuka 0.4.2 - User Manual
 
 ## 1. What it is
 A local MCP server for Windows. It lets an AI client run PowerShell, read, edit, search, write and list files, run background jobs, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
@@ -7,12 +7,12 @@ A local MCP server for Windows. It lets an AI client run PowerShell, read, edit,
 Windows 10 or 11 (64-bit), Windows PowerShell 5.1, an MCP client. Google Chrome only for chrome_open.
 
 ## 3. Installation
-1. Run `DeskRuka-Setup-0.4.1.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
+1. Run `DeskRuka-Setup-0.4.2.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
 2. The files go to `%LOCALAPPDATA%\Programs\DeskRuka`.
 3. If Claude Desktop settings exist, you are asked whether to add the server. A backup of the settings is kept.
 4. Fully quit the AI client and start it again.
 
-For Codex (CLI, IDE and app) run `DeskRuka-Codex-Setup-0.4.1.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
+For Codex (CLI, IDE and app) run `DeskRuka-Codex-Setup-0.4.2.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
 
 Options: `/quiet`, `/noconfig`, `/dir=C:\path`, `/uninstall`.
 
