@@ -1,19 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.ljubonikol-png/openagent-mcp",
-  "title": "OpenAgent MCP",
+  "name": "io.github.ljubonikol-png/deskruka",
+  "title": "DeskRuka",
   "description": "Control a Windows PC: PowerShell, background jobs, files, search, processes and desktop.",
   "repository": {
-    "url": "https://github.com/ljubonikol-png/OpenAgentOS",
+    "url": "https://github.com/ljubonikol-png/DeskRuka",
     "source": "github"
   },
-  "version": "0.3.0",
+  "version": "0.4.1",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-0.3.0-win-x64.mcpb",
-      "version": "0.3.0",
-      "fileSha256": "ac5b5c91c942ad2af6064d71f7a107a8bc34ee938ab996c5b3888da58a4dd431",
+      "identifier": "https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.1/DeskRuka-0.4.1-win-x64.mcpb",
+      "version": "0.4.1",
+      "fileSha256": "4532966cddb774a2ae7219e701641a8f53f8a4dacb5845a369698bd19332700f",
       "transport": {
         "type": "stdio"
       }
