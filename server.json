@@ -7,13 +7,13 @@
     "url": "https://github.com/ljubonikol-png/DeskRuka",
     "source": "github"
   },
-  "version": "0.4.1",
+  "version": "0.4.2",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.1/DeskRuka-0.4.1-win-x64.mcpb",
-      "version": "0.4.1",
-      "fileSha256": "4532966cddb774a2ae7219e701641a8f53f8a4dacb5845a369698bd19332700f",
+      "identifier": "https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.2/DeskRuka-0.4.2-win-x64.mcpb",
+      "version": "0.4.2",
+      "fileSha256": "9f41a9578c5b18b691ee66deadc4c91899750a7dcc02830a33e8b933f7cd3648",
       "transport": {
         "type": "stdio"
       }
