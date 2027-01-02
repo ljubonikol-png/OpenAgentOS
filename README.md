@@ -1,5 +1,7 @@
 # DeskRuka
 
+[![DeskRuka on Glama](https://glama.ai/mcp/servers/ljubonikol-png/DeskRuka/badges/score.svg)](https://glama.ai/mcp/servers/ljubonikol-png/DeskRuka) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ljubonikol-png/deskruka)
+
 Local MCP server that lets Claude Desktop, Codex, Cursor, VS Code and other MCP clients work on a Windows PC: PowerShell, background jobs, files, search, processes, windows, mouse, keyboard and screenshots.
 
 One native executable written in Rust. No Python or Node.js needed. "Ruka" is Serbian for "hand". Formerly OpenAgent MCP.
