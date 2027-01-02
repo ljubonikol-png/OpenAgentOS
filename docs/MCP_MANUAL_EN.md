@@ -1,16 +1,18 @@
-﻿# OpenAgent MCP 0.1.0 - User Manual
+﻿# OpenAgent MCP 0.2.0 - User Manual
 
 ## 1. What it is
-A local MCP server for Windows. It lets an AI client run PowerShell, read, write and list files, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
+A local MCP server for Windows. It lets an AI client run PowerShell, read, edit, search, write and list files, run background jobs, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
 
 ## 2. Requirements
 Windows 10 or 11 (64-bit), Windows PowerShell 5.1, an MCP client. Google Chrome only for chrome_open.
 
 ## 3. Installation
-1. Run `OpenAgentMCP-Setup-0.1.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
+1. Run `OpenAgentMCP-Setup-0.2.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
 2. The files go to `%LOCALAPPDATA%\Programs\OpenAgentMCP`.
 3. If Claude Desktop settings exist, you are asked whether to add the server. A backup of the settings is kept.
 4. Fully quit the AI client and start it again.
+
+For Codex (CLI, IDE and app) run `OpenAgentMCP-Codex-Setup-0.2.0.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
 
 Options: `/quiet`, `/noconfig`, `/dir=C:\path`, `/uninstall`.
 
@@ -54,8 +56,9 @@ Keys (SendKeys syntax): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `{ESC}
 ## 6. Limits
 - The AI has the rights of your Windows account. For administrator tasks, start the AI client with "Run as administrator".
 - It cannot answer UAC prompts or control the lock screen.
-- File read and write tools handle UTF-8 text only. Use PowerShell for binary files, delete, move and search.
-- PowerShell commands stop after 120 seconds unless `timeout_ms` is given.
+- File read, edit and write tools handle UTF-8 text only. Use PowerShell for binary files, delete and move.
+- PowerShell commands stop after 120 seconds unless `timeout_ms` is given. Every process they started is stopped too, and the output so far is returned. Use `windows_powershell_job` for long work.
+- Commands cannot read keyboard input (stdin is empty), and `process_start` does not return program output.
 
 ## 7. Security
 The server does not apply the OpenAgentOS policy engine. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\OpenAgentOS\screenshots`; delete them from time to time.
@@ -78,6 +81,14 @@ Open Google Chrome, optionally at an HTTP or HTTPS URL. Use windows.desktop to i
 {"properties":{"url":{"type":"string"}},"type":"object"}
 ```
 
+### filesystem_edit_file
+
+Replace an exact piece of text in a UTF-8 file without rewriting the rest. old_text must occur exactly once unless replace_all is true. Windows line endings are preserved.
+
+```json
+{"additionalProperties":false,"properties":{"new_text":{"type":"string"},"old_text":{"type":"string"},"path":{"type":"string"},"replace_all":{"type":"boolean"}},"required":["path","old_text","new_text"],"type":"object"}
+```
+
 ### filesystem_list_directory
 
 List files and directories at a local path, including names, types, and sizes.
@@ -88,10 +99,18 @@ List files and directories at a local path, including names, types, and sizes.
 
 ### filesystem_read_file
 
-Read a UTF-8 text file from the local computer. Binary files should use a dedicated inspection tool.
+Read a UTF-8 text file from the local computer. For large files use offset (first line, from 1) and limit (number of lines). Binary files should use a dedicated inspection tool.
 
 ```json
-{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"}
+{"additionalProperties":false,"properties":{"limit":{"minimum":1,"type":"integer"},"offset":{"minimum":1,"type":"integer"},"path":{"type":"string"}},"required":["path"],"type":"object"}
+```
+
+### filesystem_search
+
+Search a directory tree by file name (name_glob, e.g. *.rs or src/**/*.ts) and/or by line content (content_regex). Hidden files and files excluded by .gitignore are skipped unless include_ignored is true. Binary files and files over 10 MB are not searched by content; skipped counts them.
+
+```json
+{"additionalProperties":false,"properties":{"content_regex":{"type":"string"},"ignore_case":{"description":"Applies to content_regex","type":"boolean"},"include_ignored":{"type":"boolean"},"max_results":{"maximum":5000,"minimum":1,"type":"integer"},"name_glob":{"type":"string"},"path":{"type":"string"}},"required":["path"],"type":"object"}
 ```
 
 ### filesystem_write_file
@@ -140,4 +159,12 @@ Execute a PowerShell command on the user's Windows computer and return stdout, s
 
 ```json
 {"additionalProperties":false,"properties":{"command":{"description":"PowerShell source code to execute","type":"string"},"timeout_ms":{"maximum":86400000,"minimum":100,"type":"integer"},"working_directory":{"description":"Optional existing working directory","type":"string"}},"required":["command"],"type":"object"}
+```
+
+### windows_powershell_job
+
+Run a long PowerShell command in the background (dev servers, builds, watchers). start returns job_id. read returns output produced since the last read and waits up to wait_ms for new output; once a job has finished, read returns its exit_code and forgets it. stop kills the whole process tree. Jobs end when this server exits. At most the latest 1 MB of unread output per stream is kept.
+
+```json
+{"additionalProperties":false,"properties":{"action":{"enum":["start","read","stop","list"],"type":"string"},"command":{"description":"PowerShell source code, for start","type":"string"},"job_id":{"minimum":1,"type":"integer"},"wait_ms":{"maximum":50000,"minimum":0,"type":"integer"},"working_directory":{"type":"string"}},"required":["action"],"type":"object"}
 ```

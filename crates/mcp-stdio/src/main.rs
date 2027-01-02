@@ -6,6 +6,18 @@ use openagent_tool_host::ToolRegistry;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
+/// Podrzane verzije protokola, najnovija prva.
+const PROTOCOLS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+
+/// "filesystem.read_file" -> "Filesystem Read File"
+fn title(name: &str) -> String {
+    let words = name.split(['.', '_']).map(|word| {
+        let (first, rest) = word.split_at(word.len().min(1));
+        first.to_uppercase() + rest
+    });
+    words.collect::<Vec<_>>().join(" ")
+}
+
 /// Klijenti ne prihvataju tacke u imenu alata.
 fn public_name(name: &str) -> String {
     name.replace('.', "_")
@@ -18,7 +30,7 @@ async fn handle(
 ) -> Result<Value, (i32, String)> {
     match method {
         "initialize" => Ok(json!({
-            "protocolVersion": params["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+            "protocolVersion": PROTOCOLS.into_iter().find(|v| params["protocolVersion"] == *v).unwrap_or(PROTOCOLS[0]),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "openagent", "version": env!("CARGO_PKG_VERSION")}
         })),
@@ -29,6 +41,7 @@ async fn handle(
                 "description": d.description,
                 "inputSchema": d.input_schema,
                 "annotations": {
+                    "title": title(&d.name),
                     "readOnlyHint": d.risk == RiskClass::ReadOnly,
                     "destructiveHint": matches!(d.risk, RiskClass::Destructive | RiskClass::Privileged)
                 }

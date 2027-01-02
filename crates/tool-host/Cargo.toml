@@ -13,3 +13,5 @@ tokio.workspace = true
 async-trait.workspace = true
 
 base64 = "0.22"
+ignore = "0.4"
+regex = "1"

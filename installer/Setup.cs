@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
@@ -45,11 +46,16 @@ class Setup {
         if (!noconfig) {
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key)) {
                 k.SetValue("DisplayName", "OpenAgent MCP");
-                k.SetValue("DisplayVersion", "0.1.0");
+                k.SetValue("DisplayVersion", "0.2.0");
                 k.SetValue("InstallLocation", dir);
                 k.SetValue("UninstallString", "\"" + un + "\" /uninstall /dir=\"" + dir + "\"");
             }
+#if CODEX
+            CodexConfig(Path.Combine(dir, Files[0]), true);
+            Console.WriteLine("Codex: " + CodexPath() + " - restartuj Codex / restart Codex");
+#else
             if (Ask("Dodati u Claude Desktop? / Add to Claude Desktop?")) Config(Path.Combine(dir, Files[0]), true);
+#endif
         }
         Console.WriteLine("Instalirano / Installed: " + dir);
     }
@@ -86,9 +92,63 @@ class Setup {
         File.WriteAllText(p, json.Serialize(root));
     }
 
+    static string CodexPath() {
+        string home = Environment.GetEnvironmentVariable("CODEX_HOME");
+        if (String.IsNullOrEmpty(home)) home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+        return Path.Combine(home, "config.toml");
+    }
+
+    // Menja samo [mcp_servers.openagent]; ostatak config.toml ostaje netaknut, ukljucujuci komentare.
+    static void CodexConfig(string exe, bool add) {
+        const string name = @"^\s*\[\s*mcp_servers\s*\.\s*(openagent|""openagent""|'openagent')\s*";
+        string p = CodexPath();
+        string old = File.Exists(p) ? File.ReadAllText(p) : "";
+        string nl = old.Contains("\r\n") || old == "" ? "\r\n" : "\n";
+        var lines = new List<string>(old.Replace("\r\n", "\n").Split('\n'));
+        int start = lines.FindIndex(l => Regex.IsMatch(l, name + @"\]"));
+        int cmd = -1;
+        if (start >= 0) {
+            int end = lines.FindIndex(start + 1, IsHeader);
+            if (end < 0) end = lines.Count;
+            cmd = lines.FindIndex(start + 1, end - start - 1, l => Regex.IsMatch(l, @"^\s*command\s*="));
+        }
+        if (add) {
+            string line = "command = " + (exe.Contains("'") ? "\"" + exe.Replace("\\", "\\\\") + "\"" : "'" + exe + "'");
+            if (cmd >= 0) lines[cmd] = line;
+            else if (start >= 0 || Regex.IsMatch(old, @"(?m)^\s*(mcp_servers\s*=|mcp_servers\s*\.\s*[""']?openagent|[""']?openagent[""']?\s*[=.])"))
+                throw new Exception("openagent vec postoji u drugom obliku, izmeni rucno / already configured differently, edit manually: " + p);
+            else {
+                while (lines.Count > 0 && lines[lines.Count - 1].Trim() == "") lines.RemoveAt(lines.Count - 1);
+                if (lines.Count > 0) lines.Add("");
+                // Codex podrazumevano prekida alat posle 60 s, a PowerShell alat dozvoljava 120 s i vise.
+                lines.AddRange(new[] { "[mcp_servers.openagent]", line, "tool_timeout_sec = 600", "" });
+            }
+        } else {
+            if (cmd < 0) return;
+            Match m = Regex.Match(lines[cmd], @"=\s*(?:'([^']*)'|""((?:[^""\\]|\\.)*)"")");
+            string current = m.Groups[1].Success ? m.Groups[1].Value : Regex.Replace(m.Groups[2].Value, @"\\(.)", "$1");
+            if (!String.Equals(current, exe, StringComparison.OrdinalIgnoreCase)) return;
+            var keep = new List<string>();
+            bool skip = false;
+            foreach (string l in lines) {
+                if (IsHeader(l)) skip = Regex.IsMatch(l, name + @"[\].]");
+                if (!skip) keep.Add(l);
+            }
+            lines = keep;
+        }
+        string text = String.Join(nl, lines);
+        if (text == old) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(p));
+        if (File.Exists(p)) File.Copy(p, p + "." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bak", true);
+        File.WriteAllText(p, text);
+    }
+
+    static bool IsHeader(string l) { return Regex.IsMatch(l, @"^\s*\[\[?[^\[\]]+\]\]?\s*(#.*)?$"); }
+
     static void Uninstall(string dir) {
         if (!noconfig) {
             Config(Path.Combine(dir, Files[0]), false);
+            CodexConfig(Path.Combine(dir, Files[0]), false);
             Registry.CurrentUser.DeleteSubKey(Key, false);
         }
         foreach (string name in Files) {

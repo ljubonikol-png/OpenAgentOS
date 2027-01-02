@@ -38,31 +38,28 @@ async fn execute_ui(input: Value, context: ToolContext) -> ToolOutcome {
             "-EncodedCommand",
             &encoded_script(),
         ])
-        .env("OPENAGENT_UI_INPUT", input.to_string())
-        .kill_on_drop(true);
+        .env("OPENAGENT_UI_INPUT", input.to_string());
     let timeout = context.timeout.unwrap_or(Duration::from_secs(60));
-    match tokio::time::timeout(timeout, command.output()).await {
-        Err(_) => outcome(
-            ToolOutcomeKind::TimedOut,
-            Value::Null,
-            Some("Desktop action timed out".into()),
-        ),
-        Ok(Err(error)) => outcome(
+    match crate::exec::run(&mut command, timeout).await {
+        Err(error) => outcome(
             ToolOutcomeKind::Failed,
             Value::Null,
             Some(error.to_string()),
         ),
-        Ok(Ok(output)) => {
-            let parsed = serde_json::from_slice::<Value>(&output.stdout);
-            match (output.status.success(), parsed) {
+        Ok(crate::exec::Output { status: None, .. }) => outcome(
+            ToolOutcomeKind::TimedOut,
+            Value::Null,
+            Some("Desktop action timed out".into()),
+        ),
+        Ok(output) => {
+            let parsed = serde_json::from_str::<Value>(&output.stdout);
+            match (output.status.is_some_and(|s| s.success()), parsed) {
                 (true, Ok(value)) => outcome(ToolOutcomeKind::Succeeded, value, None),
                 (_, value) => {
                     let detail = value
                         .ok()
                         .and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_owned))
-                        .unwrap_or_else(|| {
-                            String::from_utf8_lossy(&output.stderr).trim().to_string()
-                        });
+                        .unwrap_or_else(|| output.stderr.trim().to_string());
                     outcome(ToolOutcomeKind::Failed, Value::Null, Some(detail))
                 }
             }

@@ -57,6 +57,10 @@ mod tests {
 
 #[cfg(windows)]
 pub mod desktop_ui;
+pub mod exec;
+pub mod file_tools;
+#[cfg(windows)]
+pub mod job_tools;
 #[cfg(windows)]
 pub mod windows_tools;
 
@@ -65,6 +69,9 @@ pub mod process_tools;
 #[cfg(windows)]
 pub fn register_all_windows_tools(registry: &mut ToolRegistry) -> Result<(), RegistryError> {
     windows_tools::register_windows_core_tools(registry)?;
+    registry.register(Arc::new(file_tools::FileEditTool))?;
+    registry.register(Arc::new(file_tools::FileSearchTool))?;
+    registry.register(Arc::new(job_tools::PowerShellJobTool::default()))?;
     registry.register(Arc::new(desktop_ui::DesktopUiTool))?;
     registry.register(Arc::new(desktop_ui::ChromeTool))?;
     process_tools::register_process_tools(registry)?;

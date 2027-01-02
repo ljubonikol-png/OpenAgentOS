@@ -36,7 +36,6 @@ impl ComputerTool for ProcessListTool {
         let start = now_ms();
         #[cfg(windows)]
         {
-            use tokio::process::Command;
             let filter = input
                 .get("name_filter")
                 .and_then(Value::as_str)
@@ -47,19 +46,12 @@ impl ComputerTool for ProcessListTool {
                 .unwrap_or(300)
                 .clamp(1, 2000);
             let script = "$p=Get-Process | Select-Object -First $env:OA_LIMIT Id,ProcessName,Path; $p | ConvertTo-Json -Compress";
-            let mut cmd = Command::new("powershell.exe");
-            cmd.args([
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-Command",
-                script,
-            ]);
+            let mut cmd = crate::windows_tools::powershell(script);
             cmd.env("OA_LIMIT", limit.to_string());
-            match cmd.output().await {
-                Ok(out) if out.status.success() => {
+            match crate::exec::run(&mut cmd, std::time::Duration::from_secs(30)).await {
+                Ok(out) if out.status.is_some_and(|s| s.success()) => {
                     let parsed: Value =
-                        serde_json::from_slice(&out.stdout).unwrap_or_else(|_| json!([]));
+                        serde_json::from_str(&out.stdout).unwrap_or_else(|_| json!([]));
                     let mut rows = parsed.as_array().cloned().unwrap_or_else(|| {
                         if parsed.is_null() {
                             vec![]
@@ -83,7 +75,7 @@ impl ComputerTool for ProcessListTool {
                 }
                 Ok(out) => result(
                     ToolOutcomeKind::Failed,
-                    json!({"stderr":String::from_utf8_lossy(&out.stderr)}),
+                    json!({"stderr":out.stderr}),
                     Some("Get-Process failed".into()),
                     start,
                 ),
@@ -153,6 +145,10 @@ impl ComputerTool for ProcessStartTool {
         match tokio::process::Command::new(program)
             .args(&args)
             .current_dir(cwd.unwrap_or("."))
+            // stdout servera je JSON-RPC tok; program ne sme da pise u njega.
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
             .spawn()
         {
             Ok(child) => result(
@@ -201,6 +197,7 @@ impl ComputerTool for ProcessTerminateTool {
             use tokio::process::Command;
             match Command::new("taskkill.exe")
                 .args(["/PID", &pid.to_string(), "/T", "/F"])
+                .stdin(std::process::Stdio::null())
                 .output()
                 .await
             {

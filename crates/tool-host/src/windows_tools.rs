@@ -27,6 +27,32 @@ fn openagent_coreless_now_ms() -> u128 {
         .as_millis()
 }
 
+/// PowerShell 5.1 pise u OEM kodnoj strani, pa bi se nasa slova izgubila bez UTF-8 podesavanja.
+#[cfg(windows)]
+pub(crate) fn powershell(source: &str) -> tokio::process::Command {
+    let start = source.trim_start().to_lowercase();
+    // Ove naredbe moraju biti prve u skripti, pa se ispred njih nista ne dodaje.
+    let must_be_first = ["using ", "param", "#requires", "[cmdletbinding"]
+        .iter()
+        .any(|word| start.starts_with(word));
+    let prefix = if must_be_first {
+        ""
+    } else {
+        "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); "
+    };
+    let mut command = tokio::process::Command::new("powershell.exe");
+    command.args([
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        &format!("{prefix}{source}"),
+    ]);
+    command
+}
+
 pub struct PowerShellTool;
 #[async_trait]
 impl ComputerTool for PowerShellTool {
@@ -83,32 +109,44 @@ impl ComputerTool for PowerShellTool {
             .unwrap_or(Duration::from_secs(120));
         #[cfg(windows)]
         {
-            use tokio::process::Command;
-            use tokio::time::timeout as tokio_timeout;
-            let mut cmd = Command::new("powershell.exe");
-            cmd.args([
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                command,
-            ]);
+            let mut cmd = powershell(command);
             if let Some(dir) = cwd {
                 cmd.current_dir(dir);
             }
-            let child = cmd.kill_on_drop(true).output();
-            match tokio_timeout(timeout, child).await {
-                Ok(Ok(output)) => {
-                    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-                    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-                    let code = output.status.code().unwrap_or(-1);
-                    let kind = if output.status.success() { ToolOutcomeKind::Succeeded } else { ToolOutcomeKind::Failed };
-                    outcome(kind, json!({"stdout":stdout,"stderr":stderr,"exit_code":code,"success":output.status.success()}), if output.status.success(){None}else{Some(format!("PowerShell exited with code {code}"))}, started)
+            match crate::exec::run(&mut cmd, timeout).await {
+                Ok(crate::exec::Output {
+                    status: Some(status),
+                    stdout,
+                    stderr,
+                }) => {
+                    let code = status.code().unwrap_or(-1);
+                    let (kind, error) = if status.success() {
+                        (ToolOutcomeKind::Succeeded, None)
+                    } else {
+                        (
+                            ToolOutcomeKind::Failed,
+                            Some(format!("PowerShell exited with code {code}")),
+                        )
+                    };
+                    outcome(
+                        kind,
+                        json!({"stdout":stdout,"stderr":stderr,"exit_code":code,"success":status.success()}),
+                        error,
+                        started,
+                    )
                 }
-                Ok(Err(error)) => outcome(ToolOutcomeKind::Failed, json!({}), Some(format!("Failed to launch PowerShell: {error}")), started),
-                Err(_) => outcome(ToolOutcomeKind::TimedOut, json!({"timeout_ms":timeout.as_millis()}), Some("PowerShell execution timed out; child process was terminated when the process future was dropped".into()), started),
+                Ok(partial) => outcome(
+                    ToolOutcomeKind::TimedOut,
+                    json!({"timeout_ms":timeout.as_millis(),"stdout":partial.stdout,"stderr":partial.stderr}),
+                    Some("PowerShell execution timed out; the process tree was terminated and the output so far is included".into()),
+                    started,
+                ),
+                Err(error) => outcome(
+                    ToolOutcomeKind::Failed,
+                    json!({}),
+                    Some(format!("Failed to launch PowerShell: {error}")),
+                    started,
+                ),
             }
         }
         #[cfg(not(windows))]
@@ -130,8 +168,8 @@ impl ComputerTool for FileReadTool {
     fn descriptor(&self) -> ToolDescriptor {
         ToolDescriptor {
             name:"filesystem.read_file".into(),
-            description:"Read a UTF-8 text file from the local computer. Binary files should use a dedicated inspection tool.".into(),
-            input_schema:json!({"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}),
+            description:"Read a UTF-8 text file from the local computer. For large files use offset (first line, from 1) and limit (number of lines). Binary files should use a dedicated inspection tool.".into(),
+            input_schema:json!({"type":"object","properties":{"path":{"type":"string"},"offset":{"type":"integer","minimum":1},"limit":{"type":"integer","minimum":1}},"required":["path"],"additionalProperties":false}),
             risk:RiskClass::ReadOnly, capabilities:vec!["filesystem.read".into()], timeout_ms:Some(30_000)
         }
     }
@@ -146,12 +184,22 @@ impl ComputerTool for FileReadTool {
             );
         };
         match tokio::fs::read_to_string(path).await {
-            Ok(content) => outcome(
-                ToolOutcomeKind::Succeeded,
-                json!({"path":path,"content":content,"bytes":content.len()}),
-                None,
-                started,
-            ),
+            Ok(content) => {
+                let (offset, limit) = (input["offset"].as_u64(), input["limit"].as_u64());
+                let mut output = json!({"path":path,"bytes":content.len()});
+                if offset.is_some() || limit.is_some() {
+                    output["total_lines"] = json!(content.lines().count());
+                    output["content"] = content
+                        .split_inclusive('\n')
+                        .skip(offset.unwrap_or(1).saturating_sub(1) as usize)
+                        .take(limit.unwrap_or(u64::MAX) as usize)
+                        .collect::<String>()
+                        .into();
+                } else {
+                    output["content"] = content.into();
+                }
+                outcome(ToolOutcomeKind::Succeeded, output, None, started)
+            }
             Err(error) => outcome(
                 ToolOutcomeKind::Failed,
                 json!({"path":path}),
