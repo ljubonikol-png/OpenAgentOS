@@ -1,19 +1,19 @@
-# OpenAgent MCP
+# DeskRuka
 
 Local MCP server that lets Claude Desktop, Codex, Cursor, VS Code and other MCP clients work on a Windows PC: PowerShell, background jobs, files, search, processes, windows, mouse, keyboard and screenshots.
 
-One native executable written in Rust. No Python or Node.js needed.
+One native executable written in Rust. No Python or Node.js needed. "Ruka" is Serbian for "hand". Formerly OpenAgent MCP.
 
 ## Download
 
 | Client | Installer |
 |---|---|
-| Claude Desktop | [OpenAgentMCP-Setup-0.3.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-Setup-0.3.0.exe) |
-| Codex | [OpenAgentMCP-Codex-Setup-0.3.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-Codex-Setup-0.3.0.exe) |
+| Claude Desktop | [DeskRuka-Setup-0.4.0.exe](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.0/DeskRuka-Setup-0.4.0.exe) |
+| Codex | [DeskRuka-Codex-Setup-0.4.0.exe](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.0/DeskRuka-Codex-Setup-0.4.0.exe) |
 
-Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/SHA256SUMS.txt)
+Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.0/SHA256SUMS.txt)
 
-MCP Registry: `io.github.ljubonikol-png/openagent-mcp` · [MCPB package](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.3.0/OpenAgentMCP-0.3.0-win-x64.mcpb)
+MCP Registry: `io.github.ljubonikol-png/deskruka` · [MCPB package](https://github.com/ljubonikol-png/DeskRuka/releases/download/v0.4.0/DeskRuka-0.4.0-win-x64.mcpb)
 
 Manuals: [English](docs/MCP_MANUAL_EN.md) · [Srpski](docs/MCP_MANUAL_SR.md)
 
@@ -28,7 +28,7 @@ Requires 64-bit Windows 10 or 11.
 For other clients, install with either file and add:
 
 ```json
-{ "mcpServers": { "openagent": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+{ "mcpServers": { "deskruka": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\DeskRuka\\deskruka.exe" } } }
 ```
 
 ## Tools
@@ -58,7 +58,7 @@ The server uses stdio. It can also listen on `127.0.0.1` over HTTP with a bearer
 - Approval is done by your AI client. Keep it on for PowerShell, file writes, processes and the desktop.
 - Web pages and documents can contain text meant to trick the AI. Check what it is about to do.
 - No independent security review has been done yet.
-- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/openagent-mcp-0.3.0.cdx.json).
+- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/deskruka-0.4.0.cdx.json).
 
 ## Code signing policy
 

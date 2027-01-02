@@ -1,8 +1,8 @@
 {
   "manifest_version": "0.3",
-  "name": "openagent-mcp",
-  "display_name": "OpenAgent MCP",
-  "version": "0.3.0",
+  "name": "deskruka",
+  "display_name": "DeskRuka",
+  "version": "0.4.0",
   "description": "Control a Windows PC: PowerShell, background jobs, files, search, processes and desktop.",
   "long_description": "Local MCP server for Windows. It acts with the rights of your Windows account and relies on the AI client to ask for approval, so keep approvals on. Folders and tools can be blocked in policy.json, and each call is logged locally.",
   "author": {
@@ -11,11 +11,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/ljubonikol-png/OpenAgentOS.git"
+    "url": "https://github.com/ljubonikol-png/DeskRuka.git"
   },
-  "homepage": "https://github.com/ljubonikol-png/OpenAgentOS",
-  "documentation": "https://github.com/ljubonikol-png/OpenAgentOS/blob/main/docs/MCP_MANUAL_EN.md",
-  "support": "https://github.com/ljubonikol-png/OpenAgentOS/issues",
+  "homepage": "https://github.com/ljubonikol-png/DeskRuka",
+  "documentation": "https://github.com/ljubonikol-png/DeskRuka/blob/main/docs/MCP_MANUAL_EN.md",
+  "support": "https://github.com/ljubonikol-png/DeskRuka/issues",
   "icon": "icon.png",
   "license": "MIT",
   "keywords": [
@@ -27,9 +27,9 @@
   ],
   "server": {
     "type": "binary",
-    "entry_point": "server/openagent-mcp.exe",
+    "entry_point": "server/deskruka.exe",
     "mcp_config": {
-      "command": "${__dirname}/server/openagent-mcp.exe",
+      "command": "${__dirname}/server/deskruka.exe",
       "args": [],
       "env": {}
     }

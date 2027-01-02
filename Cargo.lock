@@ -261,6 +261,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "deskruka"
+version = "0.4.0"
+dependencies = [
+ "base64 0.22.1",
+ "openagent-tool-api",
+ "openagent-tool-host",
+ "serde",
+ "serde_json",
+ "tokio",
+ "winresource",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -898,19 +911,6 @@ dependencies = [
  "serde_json",
  "tokio",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "openagent-mcp-stdio"
-version = "0.3.0"
-dependencies = [
- "base64 0.22.1",
- "openagent-tool-api",
- "openagent-tool-host",
- "serde",
- "serde_json",
- "tokio",
- "winresource",
 ]
 
 [[package]]

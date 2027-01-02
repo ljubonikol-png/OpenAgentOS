@@ -1,4 +1,4 @@
-﻿# OpenAgent MCP 0.3.0 - User Manual
+﻿# DeskRuka 0.4.0 - User Manual
 
 ## 1. What it is
 A local MCP server for Windows. It lets an AI client run PowerShell, read, edit, search, write and list files, run background jobs, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
@@ -7,38 +7,40 @@ A local MCP server for Windows. It lets an AI client run PowerShell, read, edit,
 Windows 10 or 11 (64-bit), Windows PowerShell 5.1, an MCP client. Google Chrome only for chrome_open.
 
 ## 3. Installation
-1. Run `OpenAgentMCP-Setup-0.3.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
-2. The files go to `%LOCALAPPDATA%\Programs\OpenAgentMCP`.
+1. Run `DeskRuka-Setup-0.4.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
+2. The files go to `%LOCALAPPDATA%\Programs\DeskRuka`.
 3. If Claude Desktop settings exist, you are asked whether to add the server. A backup of the settings is kept.
 4. Fully quit the AI client and start it again.
 
-For Codex (CLI, IDE and app) run `OpenAgentMCP-Codex-Setup-0.3.0.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
+For Codex (CLI, IDE and app) run `DeskRuka-Codex-Setup-0.4.0.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
 
 Options: `/quiet`, `/noconfig`, `/dir=C:\path`, `/uninstall`.
+
+To move from OpenAgent MCP 0.3.0 or older, run the DeskRuka setup. It takes over the existing Claude Desktop and Codex entries together with your `policy.json`. Then uninstall OpenAgent MCP in Windows Settings > Apps. Other clients need the new path.
 
 ## 4. Connecting clients
 Replace `USER` with your Windows user name. Backslashes are doubled in JSON.
 
 Claude Desktop, Cursor, Cline (mcpServers format):
 ```json
-{ "mcpServers": { "openagent": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+{ "mcpServers": { "deskruka": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\DeskRuka\\deskruka.exe" } } }
 ```
 VS Code (`.vscode\mcp.json`):
 ```json
-{ "servers": { "openagent": { "type": "stdio", "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+{ "servers": { "deskruka": { "type": "stdio", "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\DeskRuka\\deskruka.exe" } } }
 ```
 Codex CLI (`config.toml`):
 ```toml
-[mcp_servers.openagent]
-command = 'C:\Users\USER\AppData\Local\Programs\OpenAgentMCP\openagent-mcp.exe'
+[mcp_servers.deskruka]
+command = 'C:\Users\USER\AppData\Local\Programs\DeskRuka\deskruka.exe'
 ```
 
 ### Local HTTP
 Run in PowerShell and keep the window open:
 ```
-powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\OpenAgentMCP\pokreni-http.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\DeskRuka\pokreni-http.ps1"
 ```
-URL `http://127.0.0.1:8765/mcp`, header `Authorization: Bearer TOKEN`. The token is in `%LOCALAPPDATA%\OpenAgentOS\mcp-token.txt`. The server answers POST requests with JSON (no SSE stream). Web-based AI apps cannot reach 127.0.0.1.
+URL `http://127.0.0.1:8765/mcp`, header `Authorization: Bearer TOKEN`. The token is in `%LOCALAPPDATA%\DeskRuka\mcp-token.txt`. The server answers POST requests with JSON (no SSE stream). Web-based AI apps cannot reach 127.0.0.1.
 
 ## 5. Everyday use
 Just ask in plain language, for example:
@@ -62,7 +64,7 @@ Keys (SendKeys syntax): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `{ESC}
 
 ## 7. Security
 ### Rules
-Create `%LOCALAPPDATA%\OpenAgentOS\mcp\policy.json`. Every field is optional:
+Create `%LOCALAPPDATA%\DeskRuka\policy.json`. Every field is optional:
 
 ```json
 {
@@ -82,15 +84,15 @@ Create `%LOCALAPPDATA%\OpenAgentOS\mcp\policy.json`. Every field is optional:
 | `audit_log` | `false` turns the log off |
 
 - Rules are read when the server starts. Restart the AI client after a change.
-- Check them with `openagent-mcp.exe --check-policy`. If the file has an error, the server blocks every call.
+- Check them with `deskruka.exe --check-policy`. If the file has an error, the server blocks every call.
 - **Folder rules limit file tools only.** PowerShell, started programs and the desktop can still reach every file of your account, including `policy.json`. To really close a folder, also add `windows_powershell_execute`, `windows_powershell_job`, `process_start` and `windows_desktop` to `deny_tools`, or set `read_only`.
 - With `deny_paths`, network folders are blocked unless they are listed in `allow_paths`.
 
 ### Log
-Each call is written to `%LOCALAPPDATA%\OpenAgentOS\mcp\audit-YYYY-MM.jsonl`: time (UTC), tool, arguments, outcome and duration. File contents and typed text are replaced by their length. PowerShell commands are written out, so passwords inside them end up in the log. The log stays on your computer and is not deleted automatically. Claude from the Microsoft Store may keep this folder under `%LOCALAPPDATA%\Packages`.
+Each call is written to `%LOCALAPPDATA%\DeskRuka\audit-YYYY-MM.jsonl`: time (UTC), tool, arguments, outcome and duration. File contents and typed text are replaced by their length. PowerShell commands are written out, so passwords inside them end up in the log. The log stays on your computer and is not deleted automatically. Claude from the Microsoft Store may keep this folder under `%LOCALAPPDATA%\Packages`.
 
 ### Approval
-The rules do not replace approval. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\OpenAgentOS\screenshots`; delete them from time to time.
+The rules do not replace approval. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\DeskRuka\screenshots`; delete them from time to time.
 
 ## 8. Troubleshooting
 - Tools do not appear: quit the client completely (also from the tray) and check the path in its settings. The Microsoft Store version of Claude may keep settings elsewhere: use Settings > Developer > Edit Config.
@@ -99,7 +101,7 @@ The rules do not replace approval. Approval is done by your AI client. Keep appr
 - A click does nothing in an admin window: run the client as administrator.
 
 ## 9. Uninstall
-Windows Settings > Apps > OpenAgent MCP, or run the setup file with `/uninstall`. The token and screenshots stay in `%LOCALAPPDATA%\OpenAgentOS`.
+Windows Settings > Apps > DeskRuka, or run the setup file with `/uninstall`. The token and screenshots stay in `%LOCALAPPDATA%\DeskRuka`.
 
 ## 10. Tool reference
 ### chrome_open

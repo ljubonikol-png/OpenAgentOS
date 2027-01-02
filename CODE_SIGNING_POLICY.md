@@ -16,7 +16,7 @@ Changes from anyone else are reviewed before they are merged. Every signing requ
 
 ## What is signed
 
-Only files built from the source code in this repository: `openagent-mcp.exe` and its installers.
+Only files built from the source code in this repository: `deskruka.exe` and its installers.
 
 ## Privacy
 
@@ -24,4 +24,4 @@ This program will not transfer any information to other networked systems unless
 
 ## System changes and removal
 
-The installer writes to `%LOCALAPPDATA%\Programs\OpenAgentMCP`, adds an uninstall entry, and adds the server to the configuration of Claude Desktop (after asking) or Codex, keeping a backup. To remove it, use Windows Settings > Apps > OpenAgent MCP.
+The installer writes to `%LOCALAPPDATA%\Programs\DeskRuka`, adds an uninstall entry, and adds the server to the configuration of Claude Desktop (after asking) or Codex, keeping a backup. To remove it, use Windows Settings > Apps > DeskRuka.

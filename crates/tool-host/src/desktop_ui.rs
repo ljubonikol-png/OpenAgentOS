@@ -38,7 +38,7 @@ async fn execute_ui(input: Value, context: ToolContext) -> ToolOutcome {
             "-EncodedCommand",
             &encoded_script(),
         ])
-        .env("OPENAGENT_UI_INPUT", input.to_string());
+        .env("DESKRUKA_UI_INPUT", input.to_string());
     let timeout = context.timeout.unwrap_or(Duration::from_secs(60));
     match crate::exec::run(&mut command, timeout).await {
         Err(error) => outcome(

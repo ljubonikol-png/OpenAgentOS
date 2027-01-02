@@ -22,8 +22,8 @@ impl Server {
         let home = std::env::temp_dir().join(format!("oa-stdio-{}-{number}", std::process::id()));
         std::fs::create_dir_all(&home).unwrap();
         std::fs::write(home.join("policy.json"), policy.to_string()).unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_openagent-mcp-stdio"))
-            .env("OPENAGENT_MCP_DIR", &home)
+        let mut child = Command::new(env!("CARGO_BIN_EXE_deskruka"))
+            .env("DESKRUKA_DIR", &home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()

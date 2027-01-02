@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 try {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    Add-Type -Name Dpi -Namespace OpenAgent -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
-    [OpenAgent.Dpi]::SetProcessDPIAware() | Out-Null
-    $p = $env:OPENAGENT_UI_INPUT | ConvertFrom-Json
+    Add-Type -Name Dpi -Namespace DeskRuka -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+    [DeskRuka.Dpi]::SetProcessDPIAware() | Out-Null
+    $p = $env:DESKRUKA_UI_INPUT | ConvertFrom-Json
     $result = $null
     switch ($p.action) {
         'windows' {
@@ -82,7 +82,7 @@ try {
                 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class OpenAgentMouse {
+public static class DeskRukaMouse {
     [DllImport("user32.dll")]
     public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 }
@@ -98,7 +98,7 @@ public static class OpenAgentMouse {
                     default { throw 'Unknown mouse operation' }
                 }
                 foreach ($flag in $flags) {
-                    [OpenAgentMouse]::mouse_event([uint32]$flag, 0, 0, $(if ($p.operation -eq 'scroll') { [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$p.value), 0) } else { [uint32]0 }), [UIntPtr]::Zero)
+                    [DeskRukaMouse]::mouse_event([uint32]$flag, 0, 0, $(if ($p.operation -eq 'scroll') { [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$p.value), 0) } else { [uint32]0 }), [UIntPtr]::Zero)
                     Start-Sleep -Milliseconds 40
                 }
             }
@@ -119,7 +119,7 @@ public static class OpenAgentMouse {
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
             try {
                 $graphics.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $bitmap.Size)
-                $dir = Join-Path $env:LOCALAPPDATA 'OpenAgentOS\screenshots'
+                $dir = Join-Path $env:LOCALAPPDATA 'DeskRuka\screenshots'
                 [System.IO.Directory]::CreateDirectory($dir) | Out-Null
                 $path = Join-Path $dir ([Guid]::NewGuid().ToString() + '.png')
                 $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)

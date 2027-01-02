@@ -4,10 +4,10 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         winresource::WindowsResource::new()
             .set_icon("../../apps/desktop/src-tauri/icons/icon.ico")
-            .set("ProductName", "OpenAgent MCP")
-            .set("FileDescription", "OpenAgent MCP server")
+            .set("ProductName", "DeskRuka")
+            .set("FileDescription", "DeskRuka server")
             .set("CompanyName", "ljubonikol-png")
-            .set("OriginalFilename", "openagent-mcp.exe")
+            .set("OriginalFilename", "deskruka.exe")
             .set("LegalCopyright", "Copyright (c) 2026 ljubonikol-png")
             .compile()
             .expect("Windows resursi");

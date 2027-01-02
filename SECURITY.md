@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-Only the latest OpenAgent MCP release gets security fixes.
+Only the latest DeskRuka release gets security fixes.
 
 ## Report a vulnerability
 
-Open a [GitHub issue](https://github.com/ljubonikol-png/OpenAgentOS/issues/new) that says you found a security problem and asks for a private contact. Do not put details or exploit code in the public issue.
+Open a [GitHub issue](https://github.com/ljubonikol-png/DeskRuka/issues/new) that says you found a security problem and asks for a private contact. Do not put details or exploit code in the public issue.
 
 ## What the server does and does not protect
 

@@ -1,6 +1,6 @@
 THIRD-PARTY LICENSES
 
-openagent-mcp.exe contains the Rust libraries below.
+deskruka.exe contains the Rust libraries below.
 
 aho-corasick 1.1.5  |  Unlicense OR MIT  |  https://github.com/BurntSushi/aho-corasick
 async-trait 0.1.95  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/async-trait

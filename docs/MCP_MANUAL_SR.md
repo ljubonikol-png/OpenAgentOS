@@ -1,4 +1,4 @@
-﻿# OpenAgent MCP 0.3.0 - Korisničko uputstvo
+﻿# DeskRuka 0.4.0 - Korisničko uputstvo
 
 ## 1. Šta je
 Lokalni MCP server za Windows. AI klijentu omogućava da pokreće PowerShell, čita, piše, menja, pretražuje i lista fajlove, pokreće poslove u pozadini, upravlja procesima, prozorima, mišem, tastaturom i clipboardom, pravi snimke ekrana i otvara Chrome.
@@ -7,38 +7,40 @@ Lokalni MCP server za Windows. AI klijentu omogućava da pokreće PowerShell, č
 Windows 10 ili 11 (64-bit), Windows PowerShell 5.1 i MCP klijent. Google Chrome je potreban samo za chrome_open.
 
 ## 3. Instalacija
-1. Pokreni `OpenAgentMCP-Setup-0.3.0.exe`. Administratorska prava nisu potrebna. Fajl nije digitalno potpisan, pa SmartScreen može da upozori.
-2. Fajlovi idu u `%LOCALAPPDATA%\Programs\OpenAgentMCP`.
+1. Pokreni `DeskRuka-Setup-0.4.0.exe`. Administratorska prava nisu potrebna. Fajl nije digitalno potpisan, pa SmartScreen može da upozori.
+2. Fajlovi idu u `%LOCALAPPDATA%\Programs\DeskRuka`.
 3. Ako postoje podešavanja za Claude Desktop, instaler pita da li da doda server. Stara podešavanja čuva kao rezervnu kopiju.
 4. Potpuno ugasi AI klijenta i pokreni ga ponovo.
 
-Za Codex (CLI, IDE i aplikaciju) pokreni `OpenAgentMCP-Codex-Setup-0.3.0.exe`. On sam upisuje server u `%USERPROFILE%\.codex\config.toml` (ili `%CODEX_HOME%`) i čuva rezervnu kopiju.
+Za Codex (CLI, IDE i aplikaciju) pokreni `DeskRuka-Codex-Setup-0.4.0.exe`. On sam upisuje server u `%USERPROFILE%\.codex\config.toml` (ili `%CODEX_HOME%`) i čuva rezervnu kopiju.
 
 Opcije: `/quiet`, `/noconfig`, `/dir=C:\putanja`, `/uninstall`.
+
+Sa OpenAgent MCP 0.3.0 ili starijeg prelaziš tako što pokreneš DeskRuka instaler. On preuzima postojeći upis u Claude Desktop i Codex i tvoj `policy.json`. Zatim deinstaliraj OpenAgent MCP u Windows Settings > Apps. Ostalim klijentima upiši novu putanju.
 
 ## 4. Povezivanje klijenata
 Umesto `USER` upiši svoje Windows korisničko ime. U JSON-u se obrnute kose crte pišu duplo.
 
 Claude Desktop, Cursor, Cline (format mcpServers):
 ```json
-{ "mcpServers": { "openagent": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+{ "mcpServers": { "deskruka": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\DeskRuka\\deskruka.exe" } } }
 ```
 VS Code (`.vscode\mcp.json`):
 ```json
-{ "servers": { "openagent": { "type": "stdio", "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+{ "servers": { "deskruka": { "type": "stdio", "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\DeskRuka\\deskruka.exe" } } }
 ```
 Codex CLI (`config.toml`):
 ```toml
-[mcp_servers.openagent]
-command = 'C:\Users\USER\AppData\Local\Programs\OpenAgentMCP\openagent-mcp.exe'
+[mcp_servers.deskruka]
+command = 'C:\Users\USER\AppData\Local\Programs\DeskRuka\deskruka.exe'
 ```
 
 ### Lokalni HTTP
 Pokreni u PowerShellu i ostavi prozor otvoren:
 ```
-powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\OpenAgentMCP\pokreni-http.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\DeskRuka\pokreni-http.ps1"
 ```
-URL je `http://127.0.0.1:8765/mcp`, a zaglavlje `Authorization: Bearer TOKEN`. Token je u `%LOCALAPPDATA%\OpenAgentOS\mcp-token.txt`. Server odgovara na POST zahteve JSON-om (bez SSE toka). AI aplikacije u pregledaču ne mogu da pristupe adresi 127.0.0.1.
+URL je `http://127.0.0.1:8765/mcp`, a zaglavlje `Authorization: Bearer TOKEN`. Token je u `%LOCALAPPDATA%\DeskRuka\mcp-token.txt`. Server odgovara na POST zahteve JSON-om (bez SSE toka). AI aplikacije u pregledaču ne mogu da pristupe adresi 127.0.0.1.
 
 ## 5. Svakodnevna upotreba
 Piši običnim jezikom, na primer:
@@ -62,7 +64,7 @@ Tasteri (SendKeys sintaksa): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `
 
 ## 7. Bezbednost
 ### Pravila
-Napravi `%LOCALAPPDATA%\OpenAgentOS\mcp\policy.json`. Nijedno polje nije obavezno:
+Napravi `%LOCALAPPDATA%\DeskRuka\policy.json`. Nijedno polje nije obavezno:
 
 ```json
 {
@@ -82,15 +84,15 @@ Napravi `%LOCALAPPDATA%\OpenAgentOS\mcp\policy.json`. Nijedno polje nije obavezn
 | `audit_log` | `false` isključuje zapis |
 
 - Pravila se čitaju kad se server pokrene. Posle izmene ponovo pokreni AI klijenta.
-- Proveri ih komandom `openagent-mcp.exe --check-policy`. Ako fajl ima grešku, server blokira svaki poziv.
+- Proveri ih komandom `deskruka.exe --check-policy`. Ako fajl ima grešku, server blokira svaki poziv.
 - **Pravila za foldere ograničavaju samo alate za fajlove.** PowerShell, pokrenuti programi i desktop i dalje mogu do svakog fajla tvog naloga, uključujući `policy.json`. Da folder zaista zatvoriš, u `deny_tools` dodaj i `windows_powershell_execute`, `windows_powershell_job`, `process_start` i `windows_desktop`, ili uključi `read_only`.
 - Uz `deny_paths`, mrežni folderi su blokirani ako nisu navedeni u `allow_paths`.
 
 ### Zapis
-Svaki poziv se upisuje u `%LOCALAPPDATA%\OpenAgentOS\mcp\audit-GGGG-MM.jsonl`: vreme (UTC), alat, argumenti, ishod i trajanje. Umesto sadržaja fajlova i otkucanog teksta upisuje se samo dužina. PowerShell komande se upisuju cele, pa i lozinke u njima završavaju u zapisu. Zapis ostaje na tvom računaru i ne briše se sam. Claude iz Microsoft Store-a može držati ovaj folder pod `%LOCALAPPDATA%\Packages`.
+Svaki poziv se upisuje u `%LOCALAPPDATA%\DeskRuka\audit-GGGG-MM.jsonl`: vreme (UTC), alat, argumenti, ishod i trajanje. Umesto sadržaja fajlova i otkucanog teksta upisuje se samo dužina. PowerShell komande se upisuju cele, pa i lozinke u njima završavaju u zapisu. Zapis ostaje na tvom računaru i ne briše se sam. Claude iz Microsoft Store-a može držati ovaj folder pod `%LOCALAPPDATA%\Packages`.
 
 ### Odobravanje
-Pravila ne zamenjuju odobravanje. Odobravanje radi tvoj AI klijent. Ostavi odobravanje uključeno za PowerShell, pisanje fajlova, desktop i procese. Web stranica ili dokument mogu sadržati uputstva kojima neko pokušava da prevari AI. Token nikome ne šalji. Snimci ekrana ostaju u `%LOCALAPPDATA%\OpenAgentOS\screenshots`; povremeno ih obriši.
+Pravila ne zamenjuju odobravanje. Odobravanje radi tvoj AI klijent. Ostavi odobravanje uključeno za PowerShell, pisanje fajlova, desktop i procese. Web stranica ili dokument mogu sadržati uputstva kojima neko pokušava da prevari AI. Token nikome ne šalji. Snimci ekrana ostaju u `%LOCALAPPDATA%\DeskRuka\screenshots`; povremeno ih obriši.
 
 ## 8. Rešavanje problema
 - Alati se ne pojavljuju: potpuno ugasi klijenta (i iz sistemske trake) i proveri putanju u podešavanjima. Claude iz Microsoft Store-a može čuvati podešavanja na drugom mestu: Settings > Developer > Edit Config.
@@ -99,7 +101,7 @@ Pravila ne zamenjuju odobravanje. Odobravanje radi tvoj AI klijent. Ostavi odobr
 - Klik ne radi u administratorskom prozoru: pokreni klijenta kao administrator.
 
 ## 9. Deinstalacija
-Windows Settings > Apps > OpenAgent MCP, ili pokreni instaler sa `/uninstall`. Token i snimci ostaju u `%LOCALAPPDATA%\OpenAgentOS`.
+Windows Settings > Apps > DeskRuka, ili pokreni instaler sa `/uninstall`. Token i snimci ostaju u `%LOCALAPPDATA%\DeskRuka`.
 
 ## 10. Referenca alata (opisi su na engleskom, kako ih vidi AI)
 ### chrome_open

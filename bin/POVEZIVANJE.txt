@@ -1,16 +1,16 @@
-OpenAgent MCP - povezivanje
+DeskRuka - povezivanje
 
 1) Klijenti koji sami pokrecu server (stdio): Claude Desktop, Cursor, Cline i slicni
-{ "mcpServers": { "openagent": { "command": "D:\\OpenAgentOS\\bin\\openagent-mcp.exe" } } }
+{ "mcpServers": { "deskruka": { "command": "D:\\OpenAgentOS\\bin\\deskruka.exe" } } }
 
 VS Code (.vscode\mcp.json):
-{ "servers": { "openagent": { "type": "stdio", "command": "D:\\OpenAgentOS\\bin\\openagent-mcp.exe" } } }
+{ "servers": { "deskruka": { "type": "stdio", "command": "D:\\OpenAgentOS\\bin\\deskruka.exe" } } }
 
 Codex CLI (.codex\config.toml):
-[mcp_servers.openagent]
-command = 'D:\OpenAgentOS\bin\openagent-mcp.exe'
+[mcp_servers.deskruka]
+command = 'D:\OpenAgentOS\bin\deskruka.exe'
 
 2) Klijenti preko lokalnog HTTP-a:
 powershell -ExecutionPolicy Bypass -File D:\OpenAgentOS\bin\pokreni-http.ps1
 URL: http://127.0.0.1:8765/mcp
-Header: Authorization: Bearer <token iz %LOCALAPPDATA%\OpenAgentOS\mcp-token.txt>
+Header: Authorization: Bearer <token iz %LOCALAPPDATA%\DeskRuka\mcp-token.txt>

@@ -140,13 +140,13 @@ impl Policy {
 
 impl Guard {
     pub fn load(tools: &[String]) -> Self {
-        let home = std::env::var_os("OPENAGENT_MCP_DIR")
+        let home = std::env::var_os("DESKRUKA_DIR")
             .map(PathBuf::from)
             .or_else(|| {
                 let base = std::env::var_os("LOCALAPPDATA")?;
-                Some(Path::new(&base).join("OpenAgentOS").join("mcp"))
+                Some(Path::new(&base).join("DeskRuka"))
             })
-            .unwrap_or_else(|| std::env::temp_dir().join("openagent-mcp"));
+            .unwrap_or_else(|| std::env::temp_dir().join("deskruka"));
         Self::at(home, tools)
     }
 

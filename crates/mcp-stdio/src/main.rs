@@ -41,7 +41,7 @@ async fn handle(
         "initialize" => Ok(json!({
             "protocolVersion": PROTOCOLS.into_iter().find(|v| params["protocolVersion"] == *v).unwrap_or(PROTOCOLS[0]),
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "openagent", "version": env!("CARGO_PKG_VERSION")}
+            "serverInfo": {"name": "deskruka", "version": env!("CARGO_PKG_VERSION")}
         })),
         "ping" => Ok(json!({})),
         "tools/list" => {
@@ -153,7 +153,7 @@ async fn main() -> std::io::Result<()> {
             http(server, port).await
         }
         _ => Err(std::io::Error::other(
-            "upotreba: openagent-mcp [--http PORT | --check-policy]",
+            "upotreba: deskruka [--http PORT | --check-policy]",
         )),
     }
 }
@@ -202,10 +202,10 @@ async fn stdio(server: Server) -> std::io::Result<()> {
 
 /// Streamable HTTP samo na 127.0.0.1, uz obavezan Bearer token.
 async fn http(server: Server, port: u16) -> std::io::Result<()> {
-    let token = std::env::var("OPENAGENT_MCP_HTTP_TOKEN").unwrap_or_default();
+    let token = std::env::var("DESKRUKA_HTTP_TOKEN").unwrap_or_default();
     if token.len() < 32 {
         return Err(std::io::Error::other(
-            "OPENAGENT_MCP_HTTP_TOKEN mora imati bar 32 znaka",
+            "DESKRUKA_HTTP_TOKEN mora imati bar 32 znaka",
         ));
     }
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
