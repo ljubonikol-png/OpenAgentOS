@@ -1,54 +1,76 @@
-# OpenAgent OS
+# OpenAgent MCP
 
-Universal, model-agnostic computer-use agent for Windows, developed as an independent project with user-controlled capabilities and policy.
+Local MCP server that lets Claude Desktop, Codex, Cursor, VS Code and other MCP clients work on a Windows PC: PowerShell, background jobs, files, search, processes, windows, mouse, keyboard and screenshots.
 
-## Product contract
+One native executable written in Rust. No Python or Node.js needed.
 
-Users connect a compatible model/provider or a local model. The platform exposes a dynamically extensible set of computer capabilities, executes approved actions, returns observations to the model, and supports iterative task completion.
+## Download
 
-OpenAgent OS will not impose artificial command, session, or task-count quotas. External model-provider limits, operating-system permissions, hardware, network availability, and user-defined policy remain external constraints and must be reported transparently.
+| Client | Installer |
+|---|---|
+| Claude Desktop | [OpenAgentMCP-Setup-0.2.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-Setup-0.2.0.exe) |
+| Codex | [OpenAgentMCP-Codex-Setup-0.2.0.exe](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-Codex-Setup-0.2.0.exe) |
 
-## Current implementation
+Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/SHA256SUMS.txt)
 
-- Rust workspace with six crates.
-- Provider-neutral model and tool contracts.
-- OpenAI-compatible chat-completions adapter with tool calling.
-- HTTPS remote endpoints; HTTP only for loopback local inference endpoints.
-- Agent loop with correlated tool calls and tool results.
-- User policy engine with allow/deny/approval decisions.
-- Windows PowerShell execution, file read/write, directory listing.
-- Windows process listing, direct process start, and process-tree termination tools.
-- Local Git history and provenance documentation.
+Manuals: [English](docs/MCP_MANUAL_EN.md) · [Srpski](docs/MCP_MANUAL_SR.md)
 
-This is still an engineering build, not a complete end-user desktop application. The Tauri GUI, durable approval/resume flow, secure credential vault, visual automation, browser control, and release packaging remain in development. See `docs/ROADMAP.md` and `docs/ARCHITECTURE.md`.
+## Install
 
-## Workspace
+1. Run the installer. Administrator rights are not needed. It is not code-signed yet, so Windows SmartScreen may warn you.
+2. The Claude Desktop installer asks before it adds the server. The Codex installer adds it to `config.toml`. Both keep a backup of the file they change.
+3. Quit the AI client completely and start it again.
 
-- `agent-core`: shared types, task state, observations, execution outcomes.
-- `agent-runtime`: model/tool orchestration and task loop.
-- `tool-api`: stable capability contract and tool metadata.
-- `tool-host`: Windows-native tool execution and extension hosting.
-- `model-providers`: provider adapters and local model connectors.
-- `policy-engine`: user-defined permissions, approvals, and audit decisions.
-- `apps/desktop`: planned desktop shell.
-- `extensions`: planned capability packs.
+Requires 64-bit Windows 10 or 11.
 
-## License and provenance
+For other clients, install with either file and add:
 
-The workspace is currently marked MIT, subject to final dependency and provenance review before release. Third-party dependencies retain their own licenses and notices. See `docs/ORIGINALITY_AND_PROVENANCE.md`. No public distribution until release gates are complete.
+```json
+{ "mcpServers": { "openagent": { "command": "C:\\Users\\USER\\AppData\\Local\\Programs\\OpenAgentMCP\\openagent-mcp.exe" } } }
+```
 
+## Tools
 
-## Provider connection verification
+| Tool | What it does |
+|---|---|
+| `windows_powershell_execute` | Runs a command and returns its output and exit code |
+| `windows_powershell_job` | Runs dev servers and builds in the background |
+| `filesystem_read_file` | Reads a text file, or a range of its lines |
+| `filesystem_write_file` | Creates or overwrites a text file |
+| `filesystem_edit_file` | Replaces an exact piece of text in a file |
+| `filesystem_list_directory` | Lists a folder |
+| `filesystem_search` | Finds files by name or content and respects `.gitignore` |
+| `process_list` | Lists running processes |
+| `process_start` | Starts a program |
+| `process_terminate` | Stops a process and its children |
+| `windows_desktop` | Windows, UI elements, mouse, keyboard, clipboard and screenshots |
+| `chrome_open` | Opens Google Chrome, optionally at a URL |
 
-The desktop shell now distinguishes a configured provider from a verified provider.
-When the user selects **Test & configure**, the OpenAI-compatible adapter requests
-`GET /models` using the configured endpoint and optional bearer token. A successful
-HTTP response marks the endpoint as verified; it does not prove that the selected
-model supports tool calling or that a subsequent generation request will succeed.
-Some compatible gateways do not expose `/models`; these may remain configured but
-unverified. The task runtime remains available after configuration, and provider
-errors are surfaced when a task is run.
+The server uses stdio. It can also listen on `127.0.0.1` over HTTP with a bearer token; see the manual.
 
-Provider API keys are currently held in process memory only. Windows Credential
-Manager storage and multi-provider profile management are not yet implemented.
-Do not place API keys in endpoint URLs, project files, logs, or source control.
+## Security
+
+- The server acts with the rights of your Windows account. It does not restrict folders or commands itself.
+- Approval is done by your AI client. Keep it on for PowerShell, file writes, processes and the desktop.
+- Web pages and documents can contain text meant to trick the AI. Check what it is about to do.
+- No independent security review has been done yet.
+
+## Build from source
+
+Needs Rust and Windows.
+
+```powershell
+cargo test --workspace
+New-Item -ItemType Directory -Force dist
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+The installers are written to `dist`.
+
+## OpenAgent OS
+
+This repository also contains OpenAgent OS, a model-independent agent for Windows that is still in development. Its desktop app is currently an MCP console; the agent runtime and model providers are not connected to it yet. See the [roadmap](docs/ROADMAP.md) and [architecture](docs/ARCHITECTURE.md).
+
+## License
+
+[MIT](LICENSE). Third-party dependencies keep their own licenses.
