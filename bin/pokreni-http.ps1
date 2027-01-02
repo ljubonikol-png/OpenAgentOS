@@ -1,4 +1,4 @@
-$f = "$env:LOCALAPPDATA\DeskRuka\mcp-token.txt"
+$f = "$env:USERPROFILE\.deskruka\mcp-token.txt"
 $old = "$env:LOCALAPPDATA\OpenAgentOS\mcp-token.txt"
 if (!(Test-Path $f) -and (Test-Path $old)) {
     New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null

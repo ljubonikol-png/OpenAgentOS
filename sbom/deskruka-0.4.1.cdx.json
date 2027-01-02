@@ -2,9 +2,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.3",
   "version": 1,
-  "serialNumber": "urn:uuid:d54b9a49-2736-47c7-84c3-547f0841ade1",
+  "serialNumber": "urn:uuid:ff2c0d93-cd7e-4621-a842-f68bd3a77e23",
   "metadata": {
-    "timestamp": "2027-01-02T14:44:49.146056043Z",
+    "timestamp": "2027-01-02T14:52:23.141030268Z",
     "tools": [
       {
         "vendor": "CycloneDX",
@@ -14,28 +14,28 @@
     ],
     "component": {
       "type": "application",
-      "bom-ref": "crates/mcp-stdio#deskruka@0.4.0",
+      "bom-ref": "crates/mcp-stdio#deskruka@0.4.1",
       "name": "deskruka",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "scope": "required",
       "licenses": [
         {
           "expression": "MIT"
         }
       ],
-      "purl": "pkg:cargo/deskruka@0.4.0?download_url=file://.",
+      "purl": "pkg:cargo/deskruka@0.4.1?download_url=file://.",
       "components": [
         {
           "type": "application",
-          "bom-ref": "crates/mcp-stdio#deskruka@0.4.0 bin-target-0",
+          "bom-ref": "crates/mcp-stdio#deskruka@0.4.1 bin-target-0",
           "name": "deskruka",
-          "version": "0.4.0",
+          "version": "0.4.1",
           "licenses": [
             {
               "expression": "MIT"
             }
           ],
-          "purl": "pkg:cargo/deskruka@0.4.0?download_url=file://.#src/main.rs"
+          "purl": "pkg:cargo/deskruka@0.4.1?download_url=file://.#src/main.rs"
         }
       ]
     },
@@ -1265,7 +1265,7 @@
   ],
   "dependencies": [
     {
-      "ref": "crates/mcp-stdio#deskruka@0.4.0",
+      "ref": "crates/mcp-stdio#deskruka@0.4.1",
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#base64@0.22.1",
         "crates/tool-api#openagent-tool-api@0.1.0",

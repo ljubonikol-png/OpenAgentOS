@@ -11,9 +11,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("DeskRuka")]
 [assembly: AssemblyCompany("ljubonikol-png")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 ljubonikol-png")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
-[assembly: AssemblyInformationalVersion("0.4.0")]
+[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyFileVersion("0.4.1.0")]
+[assembly: AssemblyInformationalVersion("0.4.1")]
 
 class Setup {
     static string[] Files = { "deskruka.exe", "pokreni-http.ps1", "MCP_MANUAL_EN.md", "MCP_MANUAL_SR.md" };
@@ -52,11 +52,14 @@ class Setup {
     static void Install(string dir) {
         Directory.CreateDirectory(dir);
         // Pravila se prenose pre svega ostalog, da nova instalacija nijednom ne radi bez njih.
-        string rules = Local(@"DeskRuka\policy.json"), oldRules = Local(@"OpenAgentOS\mcp\policy.json");
-        if (!noconfig && File.Exists(oldRules) && !File.Exists(rules)) {
-            Directory.CreateDirectory(Path.GetDirectoryName(rules));
-            File.Copy(oldRules, rules);
-        }
+        string home = Environment.GetEnvironmentVariable("DESKRUKA_DIR");
+        if (String.IsNullOrEmpty(home)) home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".deskruka");
+        string rules = Path.Combine(home, "policy.json");
+        foreach (string oldRules in new[] { Local(@"DeskRuka\policy.json"), Local(@"OpenAgentOS\mcp\policy.json") })
+            if (!noconfig && File.Exists(oldRules) && !File.Exists(rules)) {
+                Directory.CreateDirectory(home);
+                File.Copy(oldRules, rules);
+            }
         foreach (string name in Files) {
             string target = Path.Combine(dir, name);
             // pokrenuti exe se ne moze prepisati, ali moze preimenovati
@@ -73,7 +76,7 @@ class Setup {
         if (!noconfig) {
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key)) {
                 k.SetValue("DisplayName", "DeskRuka");
-                k.SetValue("DisplayVersion", "0.4.0");
+                k.SetValue("DisplayVersion", "0.4.1");
                 k.SetValue("InstallLocation", dir);
                 k.SetValue("UninstallString", "\"" + un + "\" /uninstall /dir=\"" + dir + "\"");
             }

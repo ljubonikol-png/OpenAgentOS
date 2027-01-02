@@ -1,4 +1,4 @@
-﻿# DeskRuka 0.4.0 - User Manual
+﻿# DeskRuka 0.4.1 - User Manual
 
 ## 1. What it is
 A local MCP server for Windows. It lets an AI client run PowerShell, read, edit, search, write and list files, run background jobs, manage processes, control windows, mouse, keyboard, clipboard, take screenshots and open Chrome.
@@ -7,12 +7,12 @@ A local MCP server for Windows. It lets an AI client run PowerShell, read, edit,
 Windows 10 or 11 (64-bit), Windows PowerShell 5.1, an MCP client. Google Chrome only for chrome_open.
 
 ## 3. Installation
-1. Run `DeskRuka-Setup-0.4.0.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
+1. Run `DeskRuka-Setup-0.4.1.exe`. Administrator rights are not needed. The file is not code-signed, so SmartScreen may warn you.
 2. The files go to `%LOCALAPPDATA%\Programs\DeskRuka`.
 3. If Claude Desktop settings exist, you are asked whether to add the server. A backup of the settings is kept.
 4. Fully quit the AI client and start it again.
 
-For Codex (CLI, IDE and app) run `DeskRuka-Codex-Setup-0.4.0.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
+For Codex (CLI, IDE and app) run `DeskRuka-Codex-Setup-0.4.1.exe`. It registers the server in `%USERPROFILE%\.codex\config.toml` (or `%CODEX_HOME%`) and keeps a backup.
 
 Options: `/quiet`, `/noconfig`, `/dir=C:\path`, `/uninstall`.
 
@@ -40,7 +40,7 @@ Run in PowerShell and keep the window open:
 ```
 powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\DeskRuka\pokreni-http.ps1"
 ```
-URL `http://127.0.0.1:8765/mcp`, header `Authorization: Bearer TOKEN`. The token is in `%LOCALAPPDATA%\DeskRuka\mcp-token.txt`. The server answers POST requests with JSON (no SSE stream). Web-based AI apps cannot reach 127.0.0.1.
+URL `http://127.0.0.1:8765/mcp`, header `Authorization: Bearer TOKEN`. The token is in `%USERPROFILE%\.deskruka\mcp-token.txt`. The server answers POST requests with JSON (no SSE stream). Web-based AI apps cannot reach 127.0.0.1.
 
 ## 5. Everyday use
 Just ask in plain language, for example:
@@ -64,7 +64,7 @@ Keys (SendKeys syntax): `^` Ctrl, `%` Alt, `+` Shift, `{ENTER}`, `{TAB}`, `{ESC}
 
 ## 7. Security
 ### Rules
-Create `%LOCALAPPDATA%\DeskRuka\policy.json`. Every field is optional:
+Create `%USERPROFILE%\.deskruka\policy.json`. Every field is optional:
 
 ```json
 {
@@ -89,10 +89,10 @@ Create `%LOCALAPPDATA%\DeskRuka\policy.json`. Every field is optional:
 - With `deny_paths`, network folders are blocked unless they are listed in `allow_paths`.
 
 ### Log
-Each call is written to `%LOCALAPPDATA%\DeskRuka\audit-YYYY-MM.jsonl`: time (UTC), tool, arguments, outcome and duration. File contents and typed text are replaced by their length. PowerShell commands are written out, so passwords inside them end up in the log. The log stays on your computer and is not deleted automatically. Claude from the Microsoft Store may keep this folder under `%LOCALAPPDATA%\Packages`.
+Each call is written to `%USERPROFILE%\.deskruka\audit-YYYY-MM.jsonl`: time (UTC), tool, arguments, outcome and duration. File contents and typed text are replaced by their length. PowerShell commands are written out, so passwords inside them end up in the log. The log stays on your computer and is not deleted automatically.
 
 ### Approval
-The rules do not replace approval. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%LOCALAPPDATA%\DeskRuka\screenshots`; delete them from time to time.
+The rules do not replace approval. Approval is done by your AI client. Keep approval on for PowerShell, file writes, desktop and process tools. A web page or document can contain instructions meant to trick the AI. Never share the token. Screenshots are kept in `%USERPROFILE%\.deskruka\screenshots`; delete them from time to time.
 
 ## 8. Troubleshooting
 - Tools do not appear: quit the client completely (also from the tray) and check the path in its settings. The Microsoft Store version of Claude may keep settings elsewhere: use Settings > Developer > Edit Config.
@@ -101,7 +101,7 @@ The rules do not replace approval. Approval is done by your AI client. Keep appr
 - A click does nothing in an admin window: run the client as administrator.
 
 ## 9. Uninstall
-Windows Settings > Apps > DeskRuka, or run the setup file with `/uninstall`. The token and screenshots stay in `%LOCALAPPDATA%\DeskRuka`.
+Windows Settings > Apps > DeskRuka, or run the setup file with `/uninstall`. The token and screenshots stay in `%USERPROFILE%\.deskruka`.
 
 ## 10. Tool reference
 ### chrome_open

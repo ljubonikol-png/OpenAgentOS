@@ -142,10 +142,8 @@ impl Guard {
     pub fn load(tools: &[String]) -> Self {
         let home = std::env::var_os("DESKRUKA_DIR")
             .map(PathBuf::from)
-            .or_else(|| {
-                let base = std::env::var_os("LOCALAPPDATA")?;
-                Some(Path::new(&base).join("DeskRuka"))
-            })
+            // Ne u AppData: Claude iz Store-a ga preusmerava, pa bi pravila bila tiho preskocena.
+            .or_else(|| std::env::home_dir().map(|home| home.join(".deskruka")))
             .unwrap_or_else(|| std::env::temp_dir().join("deskruka"));
         Self::at(home, tools)
     }

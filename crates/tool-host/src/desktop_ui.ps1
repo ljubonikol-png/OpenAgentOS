@@ -119,7 +119,7 @@ public static class DeskRukaMouse {
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
             try {
                 $graphics.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $bitmap.Size)
-                $dir = Join-Path $env:LOCALAPPDATA 'DeskRuka\screenshots'
+                $dir = Join-Path $env:USERPROFILE '.deskruka\screenshots'
                 [System.IO.Directory]::CreateDirectory($dir) | Out-Null
                 $path = Join-Path $dir ([Guid]::NewGuid().ToString() + '.png')
                 $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)

@@ -13,4 +13,4 @@ command = 'D:\OpenAgentOS\bin\deskruka.exe'
 2) Klijenti preko lokalnog HTTP-a:
 powershell -ExecutionPolicy Bypass -File D:\OpenAgentOS\bin\pokreni-http.ps1
 URL: http://127.0.0.1:8765/mcp
-Header: Authorization: Bearer <token iz %LOCALAPPDATA%\DeskRuka\mcp-token.txt>
+Header: Authorization: Bearer <token iz %USERPROFILE%\.deskruka\mcp-token.txt>
