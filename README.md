@@ -13,6 +13,8 @@ One native executable written in Rust. No Python or Node.js needed.
 
 Checksums: [SHA256SUMS.txt](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/SHA256SUMS.txt)
 
+MCP Registry: `io.github.ljubonikol-png/openagent-mcp` · [MCPB package](https://github.com/ljubonikol-png/OpenAgentOS/releases/download/mcp-v0.2.0/OpenAgentMCP-0.2.0-win-x64.mcpb)
+
 Manuals: [English](docs/MCP_MANUAL_EN.md) · [Srpski](docs/MCP_MANUAL_SR.md)
 
 ## Install
@@ -54,6 +56,7 @@ The server uses stdio. It can also listen on `127.0.0.1` over HTTP with a bearer
 - Approval is done by your AI client. Keep it on for PowerShell, file writes, processes and the desktop.
 - Web pages and documents can contain text meant to trick the AI. Check what it is about to do.
 - No independent security review has been done yet.
+- To report a vulnerability, see [SECURITY.md](SECURITY.md). Components are listed in the [SBOM](sbom/openagent-mcp-0.2.0.cdx.json).
 
 ## Code signing policy
 
